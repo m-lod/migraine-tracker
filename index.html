@@ -360,6 +360,7 @@ $("mImp").onclick=function(){$("file").click();};
 $("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);var d=j instanceof Array?j:j.entradas,p=j instanceof Array?[]:j.preventiva||[];if(!(d instanceof Array)||!(p instanceof Array)){alert("Formato no válido.");return;}var add=(data.length||prev.length)&&!confirm("Ya hay "+data.length+" entradas.\nAceptar = reemplazar.\nCancelar = añadir.");data=add?data.concat(d):d;if(p.length){var ds=p.map(function(c){return c.d;});prev=add?prev.filter(function(c){return ds.indexOf(c.d)<0;}).concat(p):p;savePrev();}Object.keys(G).forEach(function(g){var l=j[G[g].file];if(l instanceof Array){G[g].list=add?G[g].list.concat(l.filter(function(c){return G[g].list.indexOf(c)<0;})):l;saveList(g);}});save();render();alert("Hecho. Total: "+data.length+".");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
 $("mWipe").onclick=function(e){e.stopPropagation();twice(this,"Toca otra vez para borrar todo",function(){data=[];prev=[];Object.keys(G).forEach(function(g){G[g].list=G[g].def.slice();saveList(g);});save();savePrev();$("menu").classList.remove("on");render();});};
 render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
