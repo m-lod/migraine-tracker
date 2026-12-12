@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0F6E56">
 <title>Diario de migrañas</title>
 <style>
@@ -55,8 +55,9 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);backg
 .fab{position:fixed;right:18px;bottom:22px;background:var(--accent);color:#fff;border:0;width:56px;height:56px;border-radius:50%;font-size:28px;cursor:pointer}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .ov.on{display:flex}
-.modal{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 28px}
-.mh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.modal{background:var(--bg);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:0 16px 28px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+body:has(.ov.on){overflow:hidden}
+.mh{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--border);margin:0 -16px 14px;padding:12px 16px}
 .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:inherit}
 .btn.p{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.dg{color:var(--danger);border-color:var(--danger)}
@@ -66,14 +67,17 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);backg
 .sc.on[data-v=leve]{background:var(--leve);border-color:var(--leve);color:#fff}
 .sc.on[data-v=moderada]{background:var(--mod);border-color:var(--mod);color:#fff}
 .sc.on[data-v=migrana]{background:var(--mig);border-color:var(--mig);color:#fff}
-.mr{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.mr select,.mr input{flex:1;min-width:70px}
+.mr{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px;margin-bottom:8px}.mr select{grid-column:1/-1}.mr select,.mr input{width:100%;min-width:0}
 .mp{display:inline-block;background:var(--accent-bg);color:var(--accent);border-radius:16px;padding:4px 10px;font-size:12px;margin:0 6px 4px 0}
 .mp b{cursor:pointer}
 .menu{position:absolute;right:14px;top:56px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;display:none;z-index:40;min-width:220px}
 .menu.on{display:block}
 .menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 0}
-.r2{display:flex;gap:8px}.r2>*{flex:1}
+.r2{display:flex;gap:8px}.r2>*{flex:1;min-width:0}.r2 label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
+.r2 input{min-width:0;max-width:100%;height:40px}
+@supports (-webkit-touch-callout:none){input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}}
+@media(pointer:coarse){input,select,textarea{font-size:16px}}
 </style>
 </head>
 <body>
@@ -92,7 +96,6 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);backg
   </div>
   <div class="seg" id="seg">
     <button data-m="mes" class="on">Mes</button>
-    <button data-m="30">30 días</button>
     <button data-m="rango">Rango</button>
     <button data-m="todo">Todo</button>
   </div>
@@ -114,7 +117,7 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);backg
   <div class="fld"><label>Intensidad: <b id="io">5</b></label><input type="range" id="fi" min="1" max="10" value="5" style="width:100%"></div>
   <div class="fld"><label>Síntomas</label><div id="sym"></div></div>
   <div class="fld"><label>Contexto</label><div id="ctx"></div></div>
-  <div class="fld"><label>Medicación</label><div class="mr"><select id="mn"><option value="ibuprofeno">Ibuprofeno</option><option value="espidifen">Espidifén</option><option value="almotriptán">Almotriptán</option><option value="otro">Otro</option></select><input type="number" id="mc" min="1" max="6" value="1" style="max-width:64px"><input type="time" id="mt" style="max-width:110px"><button class="btn" id="madd">Añadir</button></div><div id="ml"></div></div>
+  <div class="fld"><label>Medicación</label><div class="mr"><select id="mn"><option value="ibuprofeno">Ibuprofeno</option><option value="espidifen">Espidifén</option><option value="almotriptán">Almotriptán</option><option value="otro">Otro</option></select><input type="number" id="mc" min="1" max="6" value="1" aria-label="Cantidad"><input type="time" id="mt" aria-label="Hora de la toma"><button class="btn" id="madd">Añadir</button></div><div id="ml"></div></div>
   <div class="fld"><label>Respuesta</label><div id="resp"><span class="chip" data-v="remite">Remite</span><span class="chip" data-v="cede">Cede, no remite</span><span class="chip" data-v="persiste">Persiste</span></div></div>
   <div class="fld"><label>Notas</label><textarea id="fn" rows="3" style="width:100%"></textarea></div>
   <button class="btn dg" id="del" style="display:none;width:100%">Eliminar</button>
@@ -145,7 +148,6 @@ function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()
 function monthLbl(y,m){return MML[m-1]+" "+y;}
 function range(){
   if(view.mode==="todo"){var ds=data.map(function(e){return e.d;}).sort();return{f:ds[0]||todayStr(),t:todayStr(),label:"todo el historial"};}
-  if(view.mode==="30"){var t=todayStr();var d=new Date();d.setDate(d.getDate()-29);var f=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());return{f:f,t:t,label:"últimos 30 días"};}
   if(view.mode==="rango"){return{f:$("rf").value||todayStr(),t:$("rt").value||todayStr(),label:"rango seleccionado"};}
   return{f:ymStr(view.y,view.mo)+"-01",t:ymStr(view.y,view.mo)+"-"+pad(daysInMonth(view.y,view.mo)),label:monthLbl(view.y,view.mo)};
 }
@@ -214,7 +216,7 @@ function cr(l,a,b){var d=a-b,c=d>0?"up":d<0?"dn":"fl",ar=d>0?"▲":d<0?"▼":"�
 function rb(o){var tot=o.remite+o.cede+o.persiste;if(!tot)return "<div style='font-size:12px;color:var(--muted)'>Sin datos de respuesta.</div>";function sg(v,c){return v?"<span style='width:"+Math.round(v/tot*100)+"%;background:"+c+"'></span>":"";}return "<div class='bar' style='height:16px;display:flex'>"+sg(o.remite,"var(--accent)")+sg(o.cede,"var(--mod)")+sg(o.persiste,"var(--danger)")+"</div><div style='font-size:10px;color:var(--muted);margin-top:3px'>remite "+o.remite+" · cede "+o.cede+" · persiste "+o.persiste+"</div>";}
 function card(e){var i=data.indexOf(e);var md=(e.meds||[]).map(function(m){return "<span class='tag "+(isTri(m.n)?"tri":"ns")+"'>"+m.n+(m.c>1?" ×"+m.c:"")+"</span>";}).join("");var cx=(e.ctx||[]).map(function(c){return "<span class='tag ctx'>"+c+"</span>";}).join("");var sy=(e.sym||[]).map(function(s){return "<span class='tag sym'>"+s+"</span>";}).join("");return "<div class='entry' data-i='"+i+"'><div class='eh'><span class='dot' style='background:"+SEVC[e.sev]+"'></span><span class='ed'>"+fmt(e.d)+(e.t?" · "+e.t:"")+"</span><span class='em'>"+SEVL[e.sev]+(e.int?" · "+e.int:"")+"</span></div>"+((md||cx||sy)?"<div class='tags'>"+md+cx+sy+"</div>":"")+(e.nt?"<div class='nt'>"+esc(e.nt)+"</div>":"")+"</div>";}
 function chips(id,arr,sel){var h="";arr.forEach(function(x){h+="<span class='chip"+(sel.indexOf(x)>=0?" on":"")+"' data-v=\""+x+"\">"+x+"</span>";});$(id).innerHTML=h;}
-function openForm(i){var e=i!=null?data[i]:null;ed={idx:i,sev:e?e.sev:null,sym:e?(e.sym||[]).slice():[],ctx:e?(e.ctx||[]).slice():[],meds:e?JSON.parse(JSON.stringify(e.meds||[])):[],resp:e?e.resp:null};$("ftitle").textContent=e?"Editar":"Nueva entrada";$("fd").value=e?e.d:todayStr();$("ft").value=e?(e.t||""):"";$("fi").value=e&&e.int?e.int:5;$("io").textContent=e&&e.int?e.int:5;$("fn").value=e?e.nt||"":"";sc("sev",ed.sev);sc("resp",ed.resp);chips("sym",SYM,ed.sym);chips("ctx",CTX,ed.ctx);rmeds();$("del").style.display=e?"block":"none";$("ov").classList.add("on");}
+function openForm(i){var e=i!=null?data[i]:null;ed={idx:i,sev:e?e.sev:null,sym:e?(e.sym||[]).slice():[],ctx:e?(e.ctx||[]).slice():[],meds:e?JSON.parse(JSON.stringify(e.meds||[])):[],resp:e?e.resp:null};$("ftitle").textContent=e?"Editar":"Nueva entrada";$("fd").value=e?e.d:todayStr();$("ft").value=e?(e.t||""):"";$("fi").value=e&&e.int?e.int:5;$("io").textContent=e&&e.int?e.int:5;$("fn").value=e?e.nt||"":"";sc("sev",ed.sev);sc("resp",ed.resp);chips("sym",SYM,ed.sym);chips("ctx",CTX,ed.ctx);rmeds();$("del").style.display=e?"block":"none";$("ov").classList.add("on");document.querySelector(".modal").scrollTop=0;}
 function sc(id,v){var cs=$(id).querySelectorAll(".chip");for(var i=0;i<cs.length;i++)cs[i].className="chip"+(id==="sev"?" sc":"")+(cs[i].getAttribute("data-v")===v?" on":"");}
 function rmeds(){var h="";ed.meds.forEach(function(m,k){h+="<span class='mp'>"+m.n+(m.c>1?" ×"+m.c:"")+(m.h?" · "+m.h:"")+" <b data-k='"+k+"'>✕</b></span>";});$("ml").innerHTML=h;var bs=$("ml").querySelectorAll("b");for(var i=0;i<bs.length;i++){(function(b){b.onclick=function(){ed.meds.splice(+b.getAttribute("data-k"),1);rmeds();};})(bs[i]);}}
 $("seg").onclick=function(e){var m=e.target.getAttribute("data-m");if(m){view.mode=m;var bs=$("seg").querySelectorAll("button");for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===e.target?"on":"";render();}};
