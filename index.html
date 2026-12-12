@@ -9,94 +9,191 @@
 <link rel="icon" href="icon-192.png">
 <title>Diario de migrañas</title>
 <style>
-:root{--bg:#FAF7F2;--card:#fff;--border:#EAE3D8;--text:#2D2A24;--text2:#655F53;--muted:#827B6D;--accent:#007180;--accent-bg:#DCEBED;--leve:#9C7A14;--mod:#BC5A1C;--mig:#96283F;--warn:#B5721A;--warn-bg:#F6EAD4;--danger:#BC2E2E;--danger-bg:#F6E0DB;--ok-bg:#DCEBED;--tri-bg:#F5E3E8;--tri-fg:#7E2235;--ns-bg:#EFE5D3;--ns-fg:#6E5A2E;--ctx-bg:#DAEAEB;--ctx-fg:#2C5157;--sym-bg:#EDE7DD;--sym-fg:#5E554A;--on-accent:#fff;}
-html[data-theme="dark"]{--bg:#1C1A16;--card:#26231D;--border:#38332B;--text:#EDE7DB;--text2:#B3AC9D;--muted:#8A8273;--accent:#4FB3B8;--accent-bg:#17383A;--leve:#C9A23E;--mod:#D97A42;--mig:#D06377;--warn:#D9A54E;--warn-bg:#3A2E14;--danger:#E08A7E;--danger-bg:#3A211E;--ok-bg:#17383A;--tri-bg:#3A2630;--tri-fg:#E8B8C6;--ns-bg:#342E22;--ns-fg:#D8C49A;--ctx-bg:#1F3638;--ctx-fg:#9FCCD0;--sym-bg:#2A261F;--sym-fg:#B5AF9F;--on-accent:#10211F;}
+:root{
+  --bg:#FAF7F2;
+  --card:#fff;
+  --border:#EAE3D8;
+  --text:#2D2A24;
+  --text2:#655F53;
+  --muted:#827B6D;
+  --accent:#007180;
+  --accent-bg:#DCEBED;
+  --on-accent:#fff;
+  --leve:#9C7A14;
+  --mod:#BC5A1C;
+  --mig:#96283F;
+  --warn:#B5721A;
+  --warn-bg:#F6EAD4;
+  --danger:#BC2E2E;
+  --danger-bg:#F6E0DB;
+  --ok-bg:#DCEBED;
+  --tri-bg:#F5E3E8;
+  --tri-fg:#7E2235;
+  --ns-bg:#EFE5D3;
+  --ns-fg:#6E5A2E;
+  --ctx-bg:#DAEAEB;
+  --ctx-fg:#2C5157;
+  --sym-bg:#EDE7DD;
+  --sym-fg:#5E554A;
+}
+html[data-theme="dark"]{
+  --bg:#1C1A16;
+  --card:#26231D;
+  --border:#38332B;
+  --text:#EDE7DB;
+  --text2:#B3AC9D;
+  --muted:#8A8273;
+  --accent:#4FB3B8;
+  --accent-bg:#17383A;
+  --on-accent:#10211F;
+  --leve:#C9A23E;
+  --mod:#D97A42;
+  --mig:#D06377;
+  --warn:#D9A54E;
+  --warn-bg:#3A2E14;
+  --danger:#E08A7E;
+  --danger-bg:#3A211E;
+  --ok-bg:#17383A;
+  --tri-bg:#3A2630;
+  --tri-fg:#E8B8C6;
+  --ns-bg:#342E22;
+  --ns-fg:#D8C49A;
+  --ctx-bg:#1F3638;
+  --ctx-fg:#9FCCD0;
+  --sym-bg:#2A261F;
+  --sym-fg:#B5AF9F;
+}
+
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
 .wrap{max-width:720px;margin:0 auto;padding:16px 14px 110px}
 h1{font-size:19px;margin:0}
 h2{font-size:14px;margin:0 0 10px;color:var(--text2)}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .sub{font-size:12px;color:var(--muted)}
+
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .ib{background:var(--card);border:1px solid var(--border);border-radius:10px;width:38px;height:38px;font-size:18px;cursor:pointer;color:var(--text)}
+
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:12px}
 .seg button{flex:1;border:0;background:transparent;color:var(--text2);padding:7px 4px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit}
 .seg button.on{background:var(--accent);color:var(--on-accent)}
+
 .nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
 .nav button{background:var(--card);border:1px solid var(--border);border-radius:9px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--text)}
 .nav .lbl{font-size:14px;min-width:120px;text-align:center}
 .rng{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:12px}
+
 input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 10px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 6px;text-align:center}
 .stat .n{font-size:22px;font-weight:600}
 .stat .l{font-size:10px;color:var(--muted)}
+
 .bar{height:7px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:6px}
 .bar>span{display:block;height:100%}
 .srow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .srow .m{font-size:12px;width:62px;color:var(--text2)}
 .srow .c{font-size:12px;width:34px;text-align:right}
+
 .note{font-size:12px;border-radius:9px;padding:8px 10px;margin-top:4px}
 .note.d{background:var(--danger-bg);color:var(--danger)}
 .note.o{background:var(--ok-bg);color:var(--accent)}
+
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:560px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
 .trg{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
-.trg .l{flex:1}.trg .b{width:90px;height:6px;border-radius:3px;background:var(--border);overflow:hidden}.trg .b>span{display:block;height:100%;background:var(--accent)}
+.trg .l{flex:1}
+.trg .b{width:90px;height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.trg .b>span{display:block;height:100%;background:var(--accent)}
+
 .cmp{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)}
 .cmp:last-child{border:0}
-.up{color:var(--danger)}.dn{color:var(--accent)}.fl{color:var(--muted)}
+.up{color:var(--danger)}
+.dn{color:var(--accent)}
+.fl{color:var(--muted)}
+
 .entry{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:11px 13px;margin-bottom:9px;cursor:pointer}
 .eh{display:flex;align-items:center;gap:8px}
 .dot{width:10px;height:10px;border-radius:50%}
-.ed{font-size:13px;font-weight:600}.em{margin-left:auto;font-size:11px;color:var(--muted)}
+.ed{font-size:13px;font-weight:600}
+.em{margin-left:auto;font-size:11px;color:var(--muted)}
+.nt{font-size:12px;color:var(--text2);margin-top:7px}
+
 .tags{margin-top:8px}
 .tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:11px;margin:0 4px 4px 0}
-.tag.tri{background:var(--tri-bg);color:var(--tri-fg)}.tag.ns{background:var(--ns-bg);color:var(--ns-fg)}.tag.ctx{background:var(--ctx-bg);color:var(--ctx-fg)}.tag.sym{background:var(--sym-bg);color:var(--sym-fg)}
-.nt{font-size:12px;color:var(--text2);margin-top:7px}
+.tag.tri{background:var(--tri-bg);color:var(--tri-fg)}
+.tag.ns{background:var(--ns-bg);color:var(--ns-fg)}
+.tag.ctx{background:var(--ctx-bg);color:var(--ctx-fg)}
+.tag.sym{background:var(--sym-bg);color:var(--sym-fg)}
+
 .fab{position:fixed;right:18px;bottom:22px;background:var(--accent);color:var(--on-accent);border:0;width:56px;height:56px;border-radius:50%;font-size:28px;cursor:pointer}
+
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .ov.on{display:flex}
 .modal{background:var(--bg);width:100%;max-width:560px;max-height:92vh;max-height:92dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:0 16px 28px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 body:has(.ov.on){overflow:hidden}
 .mh{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--border);margin:0 -16px 14px;padding:12px 16px}
+
 .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:inherit}
 .btn.p{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .btn.dg{color:var(--danger);border-color:var(--danger)}
-.fld{margin-bottom:14px}.fld>label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
-.chip{display:inline-block;border:1px solid var(--border);background:var(--card);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;color:var(--text);margin:0 6px 6px 0}
+
+.fld{margin-bottom:14px}
+.fld>label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
+
+.chip{display:inline-block;border:1px solid var(--border);background:var(--card);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;color:var(--text);margin:0 6px 6px 0;font-family:inherit}
 .chip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
-.sc.on[data-v=leve]{background:var(--leve);border-color:var(--leve);color:#fff}
-.sc.on[data-v=moderada]{background:var(--mod);border-color:var(--mod);color:#fff}
-.sc.on[data-v=migrana]{background:var(--mig);border-color:var(--mig);color:#fff}
-.chip{font-family:inherit}
-.dose{display:flex;align-items:center;gap:8px;margin-top:6px;background:var(--accent-bg);color:var(--accent);border-radius:12px;padding:4px 4px 4px 12px;font-size:13px}
-.dose span{flex:1;min-width:0}.dose input{width:118px;height:36px;padding:4px 8px}
-.dose button{background:transparent;border:0;color:inherit;font-size:15px;min-width:40px;height:40px;cursor:pointer}
-.menu{position:absolute;right:14px;top:56px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;display:none;z-index:40;min-width:220px}
-.menu.on{display:block}
-.menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
 .chip.act,.chip.edit{display:inline-flex;align-items:center;gap:2px;padding-top:0;padding-bottom:0;padding-right:2px;vertical-align:top}
 .chip button{font-family:inherit;font-size:15px;line-height:1;background:transparent;border:0;border-left:1px solid var(--border);color:inherit;min-width:36px;height:34px;cursor:pointer}
 .chip.act button:first-of-type{margin-left:8px}
 .chip.edit{padding-left:4px;border-color:var(--accent)}
 .chip.edit input{outline:0;border:0;background:transparent;width:140px;padding:4px 8px;height:34px}
 .chip.add{font-weight:600;color:var(--accent);border-style:dashed}
+
+.sc.on[data-v=leve]{background:var(--leve);border-color:var(--leve);color:#fff}
+.sc.on[data-v=moderada]{background:var(--mod);border-color:var(--mod);color:#fff}
+.sc.on[data-v=migrana]{background:var(--mig);border-color:var(--mig);color:#fff}
+
+.dose{display:flex;align-items:center;gap:8px;margin-top:6px;background:var(--accent-bg);color:var(--accent);border-radius:12px;padding:4px 4px 4px 12px;font-size:13px}
+.dose span{flex:1;min-width:0}
+.dose input{width:118px;height:36px;padding:4px 8px}
+.dose button{background:transparent;border:0;color:inherit;font-size:15px;min-width:40px;height:40px;cursor:pointer}
+
+.menu{position:absolute;right:14px;top:56px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;display:none;z-index:40;min-width:220px}
+.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
+
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 0}
-.r2{display:flex;gap:8px}.r2>*{flex:1;min-width:0}.r2 label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
+.r2{display:flex;gap:8px}
+.r2>*{flex:1;min-width:0}
+.r2 label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
 .r2 input{min-width:0;max-width:100%;height:40px}
-@supports (-webkit-touch-callout:none){input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}}
-@media(pointer:coarse){input,select,textarea{font-size:16px}}
+
+@media(max-width:560px){
+  .two{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+@supports (-webkit-touch-callout:none){
+  input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
+}
+@media(pointer:coarse){
+  input,select,textarea{font-size:16px}
+}
 </style>
 </head>
 <body>
+
 <div class="wrap">
   <div class="top">
-    <div style="flex:1"><h1>Diario de migrañas</h1><div class="sub" id="sub"></div></div>
+    <div style="flex:1">
+      <h1>Diario de migrañas</h1>
+      <div class="sub" id="sub"></div>
+    </div>
     <button class="ib" id="theme">◐</button>
     <button class="ib" id="mbtn">⋯</button>
   </div>
+
   <div class="menu" id="menu">
     <button id="mResumen">Resumen para el médico (copiar)</button>
     <button id="mJson">Exportar JSON</button>
@@ -104,264 +201,896 @@ body:has(.ov.on){overflow:hidden}
     <button id="mImp">Importar JSON…</button>
     <button id="mWipe" style="color:var(--danger)">Borrar todo</button>
   </div>
+
   <div class="seg" id="seg">
     <button data-m="mes" class="on">Mes</button>
     <button data-m="rango">Rango</button>
     <button data-m="todo">Todo</button>
   </div>
-  <div class="nav" id="mnav"><button id="pm">‹</button><span class="lbl" id="mlbl"></span><button id="nm">›</button></div>
-  <div class="rng" id="rctl" style="display:none"><input type="date" id="rf"><span style="color:var(--muted)">→</span><input type="date" id="rt"></div>
+
+  <div class="nav" id="mnav">
+    <button id="pm">‹</button><span class="lbl" id="mlbl"></span><button id="nm">›</button>
+  </div>
+
+  <div class="rng" id="rctl" style="display:none">
+    <input type="date" id="rf"><span style="color:var(--muted)">→</span><input type="date" id="rt">
+  </div>
+
   <div class="stats" id="stats"></div>
   <div class="card" id="safety"></div>
   <div class="card" id="prevcard"></div>
-  <div class="two"><div class="card" id="streaks"></div><div class="card" id="triggers"></div></div>
+  <div class="two">
+    <div class="card" id="streaks"></div>
+    <div class="card" id="triggers"></div>
+  </div>
   <div class="card" id="compare"></div>
   <div class="card" id="response"></div>
+
   <h2 style="margin:18px 0 10px">Entradas</h2>
   <div id="list"></div>
 </div>
+
 <button class="fab" id="add">+</button>
-<div class="ov" id="ov"><div class="modal">
-  <div class="mh"><button class="btn" id="cancel">Cancelar</button><span style="font-weight:600;font-size:16px;margin-left:auto" id="ftitle">Nueva entrada</span><button class="btn p" id="savebtn" style="margin-left:auto">Guardar</button></div>
-  <div class="fld"><div class="r2"><div><label>Fecha</label><input type="date" id="fd" style="width:100%"></div><div><label>Hora</label><input type="time" id="ft" style="width:100%"></div></div></div>
-  <div class="fld"><label>Severidad</label><div id="sev"><span class="chip sc" data-v="leve">Cefalea leve (1–3)</span><span class="chip sc" data-v="moderada">Moderada (4–6)</span><span class="chip sc" data-v="migrana">Migraña (7–10)</span></div></div>
-  <div class="fld"><label>Síntomas</label><div id="sym"></div></div>
-  <div class="fld"><label>Contexto</label><div id="ctx"></div></div>
-  <div class="fld"><label>Medicación</label><div id="mchips"><button type="button" class="chip" data-n="espidifen">＋ Espidifén</button><button type="button" class="chip" data-n="almotriptán">＋ Almotriptán</button></div><div id="ml"></div></div>
-  <div class="fld"><label>Respuesta</label><div id="resp"><span class="chip" data-v="remite">Remite</span><span class="chip" data-v="cede">Cede, no remite</span><span class="chip" data-v="persiste">Persiste</span></div></div>
-  <div class="fld"><label>Notas</label><textarea id="fn" rows="3" style="width:100%"></textarea></div>
-  <button class="btn dg" id="del" style="display:none;width:100%">Eliminar</button>
-</div></div>
-<div class="ov" id="pov"><div class="modal">
-  <div class="mh"><button class="btn" id="pcancel">Cancelar</button><span style="font-weight:600;font-size:16px;margin-left:auto">Preventiva</span><button class="btn p" id="psave" style="margin-left:auto">Guardar</button></div>
-  <div class="fld"><label for="pd">Desde el día</label><input type="date" id="pd"></div>
-  <div class="fld"><label for="pm2">Qué tomas a partir de ese día (una por línea, con la dosis)</label><div id="pchips"></div><textarea id="pm2" rows="5" style="width:100%"></textarea><div class="sub">Se mantiene hasta que registres otro cambio. Déjalo vacío si dejas de tomar preventiva.</div></div>
-  <button class="btn dg" id="pdel" style="display:none;width:100%">Eliminar este cambio</button>
-</div></div>
+
+<div class="ov" id="ov">
+  <div class="modal">
+    <div class="mh">
+      <button class="btn" id="cancel">Cancelar</button>
+      <span style="font-weight:600;font-size:16px;margin-left:auto" id="ftitle">Nueva entrada</span>
+      <button class="btn p" id="savebtn" style="margin-left:auto">Guardar</button>
+    </div>
+
+    <div class="fld">
+      <div class="r2">
+        <div><label>Fecha</label><input type="date" id="fd" style="width:100%"></div>
+        <div><label>Hora</label><input type="time" id="ft" style="width:100%"></div>
+      </div>
+    </div>
+
+    <div class="fld">
+      <label>Severidad</label>
+      <div id="sev">
+        <span class="chip sc" data-v="leve">Cefalea leve (1–3)</span>
+        <span class="chip sc" data-v="moderada">Moderada (4–6)</span>
+        <span class="chip sc" data-v="migrana">Migraña (7–10)</span>
+      </div>
+    </div>
+
+    <div class="fld">
+      <label>Síntomas</label>
+      <div id="sym"></div>
+    </div>
+
+    <div class="fld">
+      <label>Contexto</label>
+      <div id="ctx"></div>
+    </div>
+
+    <div class="fld">
+      <label>Medicación</label>
+      <div id="mchips">
+        <button type="button" class="chip" data-n="espidifen">＋ Espidifén</button>
+        <button type="button" class="chip" data-n="almotriptán">＋ Almotriptán</button>
+      </div>
+      <div id="mwarn" class="note d" style="display:none"></div>
+      <div id="ml"></div>
+    </div>
+
+    <div class="fld">
+      <label>Respuesta</label>
+      <div id="resp">
+        <span class="chip" data-v="remite">Remite</span>
+        <span class="chip" data-v="cede">Cede, no remite</span>
+        <span class="chip" data-v="persiste">Persiste</span>
+      </div>
+    </div>
+
+    <div class="fld">
+      <label>Notas</label>
+      <textarea id="fn" rows="3" style="width:100%"></textarea>
+    </div>
+
+    <button class="btn dg" id="del" style="display:none;width:100%">Eliminar</button>
+  </div>
+</div>
+
+<div class="ov" id="pov">
+  <div class="modal">
+    <div class="mh">
+      <button class="btn" id="pcancel">Cancelar</button>
+      <span style="font-weight:600;font-size:16px;margin-left:auto">Preventiva</span>
+      <button class="btn p" id="psave" style="margin-left:auto">Guardar</button>
+    </div>
+
+    <div class="fld">
+      <label for="pd">Desde el día</label>
+      <input type="date" id="pd">
+    </div>
+
+    <div class="fld">
+      <label for="pm2">Qué tomas a partir de ese día (una por línea, con la dosis)</label>
+      <div id="pchips"></div>
+      <textarea id="pm2" rows="5" style="width:100%"></textarea>
+      <div class="sub">Se mantiene hasta que registres otro cambio. Déjalo vacío si dejas de tomar preventiva.</div>
+    </div>
+
+    <button class="btn dg" id="pdel" style="display:none;width:100%">Eliminar este cambio</button>
+  </div>
+</div>
+
 <input type="file" id="file" accept="application/json" style="display:none">
+
 <script>
-var KEY="migrana_v1";
-var SYM=["mareo","aura","cuello","náusea","pinchazos ojo","bruma mental","cansancio","entumecimiento"];
-var CTX=["nublado","lluvia","tormenta","soleado","viento","dormir poco","dormir mucho","estrés","viaje","carga física","regla","PMS","spotting","anillo fuera","mosquitos"];
-var SEVL={leve:"cefalea leve",moderada:"moderada",migrana:"migraña"};
-var SEVC={leve:"var(--leve)",moderada:"var(--mod)",migrana:"var(--mig)"};
-var MM=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-var MML=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-var data=[];try{var raw=localStorage.getItem(KEY);if(raw)data=JSON.parse(raw);}catch(e){}
-var PKEY="migrana_prev_v1";
-var prev=[];try{var rp=localStorage.getItem(PKEY);if(rp)prev=JSON.parse(rp);}catch(e){}
-var pedit=null;
-function load(k,def){try{var r=localStorage.getItem(k);if(r)return JSON.parse(r);}catch(e){}return def.slice();}
-var G={sym:{key:"migrana_sym_v1",def:SYM,file:"sintomas",ph:"Nuevo síntoma"},ctx:{key:"migrana_ctx_v1",def:CTX,file:"contexto",ph:"Nuevo contexto"}};
-for(var gk in G)G[gk].list=load(G[gk].key,G[gk].def);
-var act=null;
-var now=new Date();
-var view={mode:"mes",y:now.getFullYear(),mo:now.getMonth()+1};
-var ed={idx:null,sev:null,sym:[],ctx:[],meds:[],resp:null};
-function $(id){return document.getElementById(id);}
-function disarm(b){if(b.dataset.lbl){clearTimeout(b.armT);b.textContent=b.dataset.lbl;delete b.dataset.lbl;}}
-function twice(b,msg,fn){if(b.dataset.lbl){disarm(b);fn();return;}b.dataset.lbl=b.textContent;b.textContent=msg;b.armT=setTimeout(function(){disarm(b);},4000);}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));}
-function esc(s){return(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-function isTri(n){return n==="almotriptán";}
-function pad(n){return(n<10?"0":"")+n;}
-function ymStr(y,m){return y+"-"+pad(m);}
-function daysInMonth(y,m){return new Date(y,m,0).getDate();}
-function diffDays(a,b){return Math.round((Date.parse(b+"T00:00:00")-Date.parse(a+"T00:00:00"))/86400000);}
-function fmt(s){var p=s.split("-");return (+p[2])+" "+MM[+p[1]-1]+" "+p[0];}
-function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
-function monthLbl(y,m){return MML[m-1]+" "+y;}
+/* ---------- constantes ---------- */
+var KEY = "migrana_v1";
+var PKEY = "migrana_prev_v1";
+var SYM = ["mareo","aura","cuello","náusea","pinchazos ojo","bruma mental","cansancio","entumecimiento"];
+var CTX = ["nublado","lluvia","tormenta","soleado","viento","dormir poco","dormir mucho","estrés","viaje","carga física","regla","PMS","spotting","anillo fuera","mosquitos"];
+var SEVL = {leve:"cefalea leve", moderada:"moderada", migrana:"migraña"};
+var SEVC = {leve:"var(--leve)", moderada:"var(--mod)", migrana:"var(--mig)"};
+var MM = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+var MML = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+/* ---------- estado ---------- */
+function load(k, def){
+  try { var r = localStorage.getItem(k); if(r) return JSON.parse(r); } catch(e){}
+  return def.slice();
+}
+
+var data = [];
+try { var raw = localStorage.getItem(KEY); if(raw) data = JSON.parse(raw); } catch(e){}
+
+var prev = [];
+try { var rp = localStorage.getItem(PKEY); if(rp) prev = JSON.parse(rp); } catch(e){}
+
+var G = {
+  sym:{key:"migrana_sym_v1", def:SYM, file:"sintomas", ph:"Nuevo síntoma"},
+  ctx:{key:"migrana_ctx_v1", def:CTX, file:"contexto", ph:"Nuevo contexto"}
+};
+for(var gk in G) G[gk].list = load(G[gk].key, G[gk].def);
+
+var pedit = null;
+var act = null;
+var now = new Date();
+var view = {mode:"mes", y:now.getFullYear(), mo:now.getMonth()+1};
+var ed = {idx:null, sev:null, sym:[], ctx:[], meds:[], resp:null};
+
+/* ---------- utilidades ---------- */
+function $(id){ return document.getElementById(id); }
+
+function disarm(b){
+  if(b.dataset.lbl){ clearTimeout(b.armT); b.textContent = b.dataset.lbl; delete b.dataset.lbl; }
+}
+
+function twice(b, msg, fn){
+  if(b.dataset.lbl){ disarm(b); fn(); return; }
+  b.dataset.lbl = b.textContent;
+  b.textContent = msg;
+  b.armT = setTimeout(function(){ disarm(b); }, 4000);
+}
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(data)); }
+
+function esc(s){
+  return (s||"").replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+function isTri(n){ return n === "almotriptán"; }
+function pad(n){ return (n<10?"0":"") + n; }
+function ymStr(y, m){ return y + "-" + pad(m); }
+function daysInMonth(y, m){ return new Date(y, m, 0).getDate(); }
+function diffDays(a, b){ return Math.round((Date.parse(b+"T00:00:00") - Date.parse(a+"T00:00:00")) / 86400000); }
+function fmt(s){ var p = s.split("-"); return (+p[2]) + " " + MM[+p[1]-1] + " " + p[0]; }
+function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function monthLbl(y, m){ return MML[m-1] + " " + y; }
+function hm(){ var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function medLbl(n){ return n === "espidifen" ? "Espidifén" : n.charAt(0).toUpperCase() + n.slice(1); }
+
+/* ---------- rango y métricas ---------- */
 function range(){
-  if(view.mode==="todo"){var ds=data.map(function(e){return e.d;}).sort();return{f:ds[0]||todayStr(),t:todayStr(),label:"todo el historial"};}
-  if(view.mode==="rango"){return{f:$("rf").value||todayStr(),t:$("rt").value||todayStr(),label:"rango seleccionado"};}
-  return{f:ymStr(view.y,view.mo)+"-01",t:ymStr(view.y,view.mo)+"-"+pad(daysInMonth(view.y,view.mo)),label:monthLbl(view.y,view.mo)};
-}
-function inR(e,r){return e.d>=r.f&&e.d<=r.t;}
-function metrics(r){
-  var es=data.filter(function(e){return inR(e,r);});
-  var pd={},md={},tri=0,ns=0,mig=0;
-  es.forEach(function(e){pd[e.d]=1;if(e.sev==="migrana")mig++;if((e.meds||[]).length)md[e.d]=1;(e.meds||[]).forEach(function(m){if(isTri(m.n))tri+=m.c;else ns+=m.c;});});
-  return{pain:Object.keys(pd).length,med:Object.keys(md).length,tri:tri,ns:ns,mig:mig,es:es};
-}
-function streaks(r){
-  var set={};data.forEach(function(e){if(inR(e,r))set[e.d]=1;});
-  var days=Object.keys(set).sort();
-  var longPain=0,longFree=0;
-  if(days.length){
-    var run=1;longPain=1;
-    for(var i=1;i<days.length;i++){if(diffDays(days[i-1],days[i])===1){run++;}else{run=1;}if(run>longPain)longPain=run;}
-    for(var j=1;j<days.length;j++){var gap=diffDays(days[j-1],days[j])-1;if(gap>longFree)longFree=gap;}
+  if(view.mode === "todo"){
+    var ds = data.map(function(e){ return e.d; }).sort();
+    return {f: ds[0] || todayStr(), t: todayStr(), label:"todo el historial"};
   }
-  var all=Object.keys((function(){var o={};data.forEach(function(e){o[e.d]=1;});return o;})()).sort();
-  var last=all.length?all[all.length-1]:null;
-  var curFree=last?diffDays(last,todayStr()):0;
-  return{longPain:longPain,longFree:longFree,curFree:curFree,last:last};
+  if(view.mode === "rango"){
+    return {f: $("rf").value || todayStr(), t: $("rt").value || todayStr(), label:"rango seleccionado"};
+  }
+  return {
+    f: ymStr(view.y, view.mo) + "-01",
+    t: ymStr(view.y, view.mo) + "-" + pad(daysInMonth(view.y, view.mo)),
+    label: monthLbl(view.y, view.mo)
+  };
 }
+
+function inR(e, r){ return e.d >= r.f && e.d <= r.t; }
+
+function metrics(r){
+  var es = data.filter(function(e){ return inR(e, r); });
+  var pd = {}, md = {}, tri = 0, ns = 0, mig = 0;
+  es.forEach(function(e){
+    pd[e.d] = 1;
+    if(e.sev === "migrana") mig++;
+    if((e.meds||[]).length) md[e.d] = 1;
+    (e.meds||[]).forEach(function(m){ if(isTri(m.n)) tri += m.c; else ns += m.c; });
+  });
+  return {pain:Object.keys(pd).length, med:Object.keys(md).length, tri:tri, ns:ns, mig:mig, es:es};
+}
+
+function streaks(r){
+  var set = {};
+  data.forEach(function(e){ if(inR(e, r)) set[e.d] = 1; });
+  var days = Object.keys(set).sort();
+  var longPain = 0, longFree = 0;
+  if(days.length){
+    var run = 1;
+    longPain = 1;
+    for(var i=1; i<days.length; i++){
+      if(diffDays(days[i-1], days[i]) === 1) run++; else run = 1;
+      if(run > longPain) longPain = run;
+    }
+    for(var j=1; j<days.length; j++){
+      var gap = diffDays(days[j-1], days[j]) - 1;
+      if(gap > longFree) longFree = gap;
+    }
+  }
+  var o = {};
+  data.forEach(function(e){ o[e.d] = 1; });
+  var all = Object.keys(o).sort();
+  var last = all.length ? all[all.length-1] : null;
+  var curFree = last ? diffDays(last, todayStr()) : 0;
+  return {longPain:longPain, longFree:longFree, curFree:curFree, last:last};
+}
+
 function triSafety(){
-  var byM={};data.forEach(function(e){(e.meds||[]).forEach(function(m){if(isTri(m.n)){var k=e.d.slice(0,7);byM[k]=(byM[k]||0)+m.c;}});});
-  var doses=[];data.forEach(function(e){(e.meds||[]).forEach(function(m){if(isTri(m.n)){for(var i=0;i<m.c;i++){doses.push({ts:Date.parse(e.d+"T"+(m.h||"12:00")+":00"),d:e.d});}}});});
-  doses.sort(function(a,b){return a.ts-b.ts;});
-  var over={};
-  for(var i=0;i<doses.length;i++){var c=0;for(var j=i;j<doses.length&&doses[j].ts-doses[i].ts<86400000;j++)c++;if(c>2)over[doses[i].d]=1;}
-  return{byM:byM,over:Object.keys(over)};
+  var byM = {};
+  data.forEach(function(e){
+    (e.meds||[]).forEach(function(m){
+      if(isTri(m.n)){ var k = e.d.slice(0,7); byM[k] = (byM[k]||0) + m.c; }
+    });
+  });
+  var doses = [];
+  data.forEach(function(e){
+    (e.meds||[]).forEach(function(m){
+      if(isTri(m.n)){
+        for(var i=0; i<m.c; i++) doses.push({ts: Date.parse(e.d+"T"+(m.h||"12:00")+":00"), d:e.d});
+      }
+    });
+  });
+  doses.sort(function(a, b){ return a.ts - b.ts; });
+  var over = {};
+  for(var i=0; i<doses.length; i++){
+    var c = 0;
+    for(var j=i; j<doses.length && doses[j].ts - doses[i].ts < 86400000; j++) c++;
+    if(c > 2) over[doses[i].d] = 1;
+  }
+  return {byM:byM, over:Object.keys(over)};
 }
-function savePrev(){prev.sort(function(a,b){return a.d.localeCompare(b.d);});localStorage.setItem(PKEY,JSON.stringify(prev));}
-function prevAt(d){var p=null;prev.forEach(function(c){if(c.d<=d)p=c;});return p;}
-function prevTxt(c){return !c?"sin registrar":c.meds.length?c.meds.join(", "):"ninguna";}
-function prevIn(r){var a=prevAt(r.f),l=a?[a]:[];prev.forEach(function(c){if(c.d>r.f&&c.d<=r.t)l.push(c);});return l;}
+
+function triIn24(when){
+  var ts = Date.parse(when), n = 0;
+  data.forEach(function(e, i){
+    if(ed.idx != null && i === ed.idx) return;
+    (e.meds||[]).forEach(function(m){
+      if(!isTri(m.n)) return;
+      var t = Date.parse(e.d + "T" + (m.h||"12:00") + ":00");
+      if(Math.abs(ts - t) < 86400000) n += m.c;
+    });
+  });
+  ed.meds.forEach(function(m){
+    if(!isTri(m.n)) return;
+    var t = Date.parse($("fd").value + "T" + (m.h||"12:00") + ":00");
+    if(Math.abs(ts - t) < 86400000) n += m.c;
+  });
+  return n;
+}
+
+/* ---------- preventiva ---------- */
+function savePrev(){
+  prev.sort(function(a, b){ return a.d.localeCompare(b.d); });
+  localStorage.setItem(PKEY, JSON.stringify(prev));
+}
+
+function prevAt(d){
+  var p = null;
+  prev.forEach(function(c){ if(c.d <= d) p = c; });
+  return p;
+}
+
+function prevTxt(c){
+  return !c ? "sin registrar" : (c.meds.length ? c.meds.join(", ") : "ninguna");
+}
+
+function prevIn(r){
+  var a = prevAt(r.f), l = a ? [a] : [];
+  prev.forEach(function(c){ if(c.d > r.f && c.d <= r.t) l.push(c); });
+  return l;
+}
+
+function medName(l){ return l.replace(/\s+\d.*$/, "").trim(); }
+function medKey(l){ return medName(l).toLowerCase(); }
+function prevLines(){ return $("pm2").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean); }
+
+function pastMeds(){
+  var o = {};
+  prev.forEach(function(c){ c.meds.forEach(function(l){ o[medKey(l)] = l; }); });
+  return o;
+}
+
+function prevChips(){
+  var o = pastMeds(), on = prevLines().map(medKey);
+  $("pchips").innerHTML = Object.keys(o).sort().map(function(k){
+    var sel = on.indexOf(k) >= 0;
+    return "<button type='button' class='chip" + (sel?" on":"") + "' aria-pressed='" + sel + "' data-k='" + esc(k).replace(/'/g,"&#39;") + "'>" + esc(medName(o[k])) + "</button>";
+  }).join("");
+}
+
 function renderPrev(){
-  var cur=prevAt(todayStr());
-  var h="<h2>Medicación preventiva</h2>";
-  if(cur)h+="<div style='font-size:14px'>"+esc(prevTxt(cur))+"</div><div class='sub'>desde "+fmt(cur.d)+"</div>";
-  else h+="<div class='sub'>"+(prev.length?"Sin preventiva registrada a día de hoy.":"Aún no has registrado ninguna.")+"</div>";
-  h+="<button class='btn' id='pnew' style='margin-top:10px'>"+(prev.length?"Registrar cambio":"Añadir")+"</button>";
-  if(prev.length){h+="<details style='margin-top:10px'><summary class='sub' style='cursor:pointer'>Historial ("+prev.length+")</summary>";for(var i=prev.length-1;i>=0;i--)h+="<div class='cmp prow' data-i='"+i+"' style='cursor:pointer;gap:10px'><span style='white-space:nowrap'>"+fmt(prev[i].d)+"</span><span style='text-align:right'>"+esc(prevTxt(prev[i]))+" ✎</span></div>";h+="</details>";}
-  $("prevcard").innerHTML=h;
-  $("pnew").onclick=function(){openPrev(null);};
-  var rows=$("prevcard").querySelectorAll(".prow");
-  for(var k=0;k<rows.length;k++){(function(el){el.onclick=function(){openPrev(+el.getAttribute("data-i"));};})(rows[k]);}
+  var cur = prevAt(todayStr());
+  var h = "<h2>Medicación preventiva</h2>";
+  if(cur){
+    h += "<div style='font-size:14px'>" + esc(prevTxt(cur)) + "</div><div class='sub'>desde " + fmt(cur.d) + "</div>";
+  } else {
+    h += "<div class='sub'>" + (prev.length ? "Sin preventiva registrada a día de hoy." : "Aún no has registrado ninguna.") + "</div>";
+  }
+  h += "<button class='btn' id='pnew' style='margin-top:10px'>" + (prev.length ? "Registrar cambio" : "Añadir") + "</button>";
+  if(prev.length){
+    h += "<details style='margin-top:10px'><summary class='sub' style='cursor:pointer'>Historial (" + prev.length + ")</summary>";
+    for(var i=prev.length-1; i>=0; i--){
+      h += "<div class='cmp prow' data-i='" + i + "' style='cursor:pointer;gap:10px'><span style='white-space:nowrap'>" + fmt(prev[i].d) + "</span><span style='text-align:right'>" + esc(prevTxt(prev[i])) + " ✎</span></div>";
+    }
+    h += "</details>";
+  }
+  $("prevcard").innerHTML = h;
+  $("pnew").onclick = function(){ openPrev(null); };
+  var rows = $("prevcard").querySelectorAll(".prow");
+  for(var k=0; k<rows.length; k++){
+    (function(el){ el.onclick = function(){ openPrev(+el.getAttribute("data-i")); }; })(rows[k]);
+  }
 }
-function medName(l){return l.replace(/\s+\d.*$/,"").trim();}
-function medKey(l){return medName(l).toLowerCase();}
-function prevLines(){return $("pm2").value.split("\n").map(function(x){return x.trim();}).filter(Boolean);}
-function pastMeds(){var o={};prev.forEach(function(c){c.meds.forEach(function(l){o[medKey(l)]=l;});});return o;}
-function prevChips(){var o=pastMeds(),on=prevLines().map(medKey);$("pchips").innerHTML=Object.keys(o).sort().map(function(k){var sel=on.indexOf(k)>=0;return "<button type='button' class='chip"+(sel?" on":"")+"' aria-pressed='"+sel+"' style='font-family:inherit' data-k='"+esc(k).replace(/'/g,"&#39;")+"'>"+esc(medName(o[k]))+"</button>";}).join("");}
-function openPrev(i){pedit=i;disarm($("pdel"));disarm($("psave"));var c=i!=null?prev[i]:prevAt(todayStr());$("pd").value=i!=null?c.d:todayStr();$("pm2").value=c?c.meds.join("\n"):"";$("pdel").style.display=i!=null?"block":"none";prevChips();$("pov").classList.add("on");$("pov").firstElementChild.scrollTop=0;}
-function closePrev(){$("pov").classList.remove("on");}
+
+function openPrev(i){
+  pedit = i;
+  disarm($("pdel"));
+  disarm($("psave"));
+  var c = i != null ? prev[i] : prevAt(todayStr());
+  $("pd").value = i != null ? c.d : todayStr();
+  $("pm2").value = c ? c.meds.join("\n") : "";
+  $("pdel").style.display = i != null ? "block" : "none";
+  prevChips();
+  $("pov").classList.add("on");
+  $("pov").firstElementChild.scrollTop = 0;
+}
+
+function closePrev(){ $("pov").classList.remove("on"); }
+
+/* ---------- render ---------- */
+function st(n, l, c){
+  return "<div class='stat'><div class='n'" + (c ? " style='color:"+c+"'" : "") + ">" + n + "</div><div class='l'>" + l + "</div></div>";
+}
+
+function cr(l, a, b){
+  var d = a - b, c = d>0 ? "up" : (d<0 ? "dn" : "fl"), ar = d>0 ? "▲" : (d<0 ? "▼" : "–");
+  return "<div class='cmp'><span>" + l + "</span><span><b>" + a + "</b> <span class='" + c + "'>" + ar + " " + Math.abs(d) + "</span></span></div>";
+}
+
+function rb(o){
+  var tot = o.remite + o.cede + o.persiste;
+  if(!tot) return "<div style='font-size:12px;color:var(--muted)'>Sin datos de respuesta.</div>";
+  function sg(v, c){ return v ? "<span style='width:" + Math.round(v/tot*100) + "%;background:" + c + "'></span>" : ""; }
+  return "<div class='bar' style='height:16px;display:flex'>" + sg(o.remite,"var(--accent)") + sg(o.cede,"var(--mod)") + sg(o.persiste,"var(--danger)") + "</div>" +
+         "<div style='font-size:10px;color:var(--muted);margin-top:3px'>remite " + o.remite + " · cede " + o.cede + " · persiste " + o.persiste + "</div>";
+}
+
+function card(e){
+  var i = data.indexOf(e);
+  var md = (e.meds||[]).map(function(m){
+    return "<span class='tag " + (isTri(m.n)?"tri":"ns") + "'>" + m.n + (m.c>1 ? " ×"+m.c : "") + (m.h ? " · "+esc(m.h) : "") + "</span>";
+  }).join("");
+  var cx = (e.ctx||[]).map(function(c){ return "<span class='tag ctx'>" + esc(c) + "</span>"; }).join("");
+  var sy = (e.sym||[]).map(function(s){ return "<span class='tag sym'>" + esc(s) + "</span>"; }).join("");
+  return "<div class='entry' data-i='" + i + "'>" +
+           "<div class='eh'><span class='dot' style='background:" + SEVC[e.sev] + "'></span>" +
+           "<span class='ed'>" + fmt(e.d) + (e.t ? " · "+e.t : "") + "</span>" +
+           "<span class='em'>" + SEVL[e.sev] + "</span></div>" +
+           ((md||cx||sy) ? "<div class='tags'>" + md + cx + sy + "</div>" : "") +
+           (e.nt ? "<div class='nt'>" + esc(e.nt) + "</div>" : "") +
+         "</div>";
+}
+
 function render(){
   renderPrev();
-  var r=range(),m=metrics(r);
-  $("sub").textContent=r.label;
-  $("mlbl").textContent=monthLbl(view.y,view.mo);
-  $("mnav").style.display=view.mode==="mes"?"flex":"none";
-  $("rctl").style.display=view.mode==="rango"?"flex":"none";
-  $("stats").innerHTML=st(m.pain,"días con dolor")+st(m.med,"días con medic.",m.med>=10?"var(--danger)":"")+st(m.mig,"migrañas")+st(m.tri,"triptanes");
-  var sf=triSafety(),ks=Object.keys(sf.byM).sort(),sr="";
-  ks.forEach(function(k){var n=sf.byM[k],pct=Math.min(100,Math.round(n/6*100)),col=n>6?"var(--danger)":n>=5?"var(--warn)":"var(--accent)";sr+="<div class='srow'><span class='m'>"+MM[+k.slice(5)-1]+" "+k.slice(2,4)+"</span><div class='bar' style='flex:1'><span style='width:"+pct+"%;background:"+col+"'></span></div><span class='c' style='color:"+col+"'>"+n+"/6</span></div>";});
-  var sn=sf.over.length?"<div class='note d'>⚠ Más de 2 triptanes en 24 h: "+sf.over.map(fmt).join(", ")+".</div>":(ks.length?"<div class='note o'>✓ Nunca más de 2 triptanes en 24 h.</div>":"<div class='note o'>Sin triptanes aún.</div>");
-  $("safety").innerHTML="<h2>Triptanes · límite 6/mes, 2/24 h</h2>"+sr+sn;
-  var s=streaks(r);
-  $("streaks").innerHTML="<h2>Rachas</h2><div class='cmp'><span>Sin dolor (ahora)</span><b>"+s.curFree+"</b></div><div class='cmp'><span>Mayor racha sin dolor</span><b>"+s.longFree+"</b></div><div class='cmp'><span>Mayor racha con dolor</span><b>"+s.longPain+"</b></div><div class='cmp'><span>Último día con dolor</span><b>"+(s.last?fmt(s.last):"—")+"</b></div>";
-  var fq={};m.es.forEach(function(e){(e.ctx||[]).forEach(function(c){fq[c]=(fq[c]||0)+1;});});
-  var tr=Object.keys(fq).map(function(k){return[k,fq[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,6);
-  var mx=tr.length?tr[0][1]:1,th="";
-  tr.forEach(function(p){th+="<div class='trg'><span class='l'>"+esc(p[0])+"</span><div class='b'><span style='width:"+Math.round(p[1]/mx*100)+"%'></span></div><b style='width:18px;text-align:right'>"+p[1]+"</b></div>";});
-  $("triggers").innerHTML="<h2>Desencadenantes</h2>"+(tr.length?th:"<div class='empty'>Sin datos.</div>");
-  var ce=$("compare");
-  if(view.mode==="mes"){var py=view.mo===1?view.y-1:view.y,pmo=view.mo===1?12:view.mo-1;var pr={f:ymStr(py,pmo)+"-01",t:ymStr(py,pmo)+"-"+pad(daysInMonth(py,pmo))};var pm=metrics(pr);ce.style.display="block";ce.innerHTML="<h2>Comparado con "+monthLbl(py,pmo)+"</h2>"+cr("Días con dolor",m.pain,pm.pain)+cr("Días con medic.",m.med,pm.med)+cr("Migrañas",m.mig,pm.mig)+cr("Triptanes",m.tri,pm.tri);}else ce.style.display="none";
-  var rc={remite:0,cede:0,persiste:0};m.es.forEach(function(e){if(e.resp)rc[e.resp]++;});
-  $("response").innerHTML="<h2>Respuesta a la medicación</h2>"+rb(rc);
-  var es=m.es.slice().sort(function(a,b){return b.d.localeCompare(a.d);});
-  var lh;
-  if(data.length===0)lh="<div class='empty'>Aún no hay datos.<br><br><button class='btn p' id='oimp'>Importar mis datos (JSON)</button></div>";
-  else lh=es.length?es.map(card).join(""):"<div class='empty'>No hay entradas en este periodo.</div>";
-  $("list").innerHTML=lh;
-  var all=$("list").querySelectorAll(".entry");
-  for(var i=0;i<all.length;i++){(function(el){el.onclick=function(){openForm(+el.getAttribute("data-i"));};})(all[i]);}
-  var oi=$("oimp");if(oi)oi.onclick=function(){$("file").click();};
-}
-function st(n,l,c){return "<div class='stat'><div class='n'"+(c?" style='color:"+c+"'":"")+">"+n+"</div><div class='l'>"+l+"</div></div>";}
-function cr(l,a,b){var d=a-b,c=d>0?"up":d<0?"dn":"fl",ar=d>0?"▲":d<0?"▼":"–";return "<div class='cmp'><span>"+l+"</span><span><b>"+a+"</b> <span class='"+c+"'>"+ar+" "+Math.abs(d)+"</span></span></div>";}
-function rb(o){var tot=o.remite+o.cede+o.persiste;if(!tot)return "<div style='font-size:12px;color:var(--muted)'>Sin datos de respuesta.</div>";function sg(v,c){return v?"<span style='width:"+Math.round(v/tot*100)+"%;background:"+c+"'></span>":"";}return "<div class='bar' style='height:16px;display:flex'>"+sg(o.remite,"var(--accent)")+sg(o.cede,"var(--mod)")+sg(o.persiste,"var(--danger)")+"</div><div style='font-size:10px;color:var(--muted);margin-top:3px'>remite "+o.remite+" · cede "+o.cede+" · persiste "+o.persiste+"</div>";}
-function card(e){var i=data.indexOf(e);var md=(e.meds||[]).map(function(m){return "<span class='tag "+(isTri(m.n)?"tri":"ns")+"'>"+m.n+(m.c>1?" ×"+m.c:"")+(m.h?" · "+esc(m.h):"")+"</span>";}).join("");var cx=(e.ctx||[]).map(function(c){return "<span class='tag ctx'>"+esc(c)+"</span>";}).join("");var sy=(e.sym||[]).map(function(s){return "<span class='tag sym'>"+esc(s)+"</span>";}).join("");return "<div class='entry' data-i='"+i+"'><div class='eh'><span class='dot' style='background:"+SEVC[e.sev]+"'></span><span class='ed'>"+fmt(e.d)+(e.t?" · "+e.t:"")+"</span><span class='em'>"+SEVL[e.sev]+"</span></div>"+((md||cx||sy)?"<div class='tags'>"+md+cx+sy+"</div>":"")+(e.nt?"<div class='nt'>"+esc(e.nt)+"</div>":"")+"</div>";}
-function saveList(g){localStorage.setItem(G[g].key,JSON.stringify(G[g].list));}
-function swap(a,from,to){var o=[];a.forEach(function(c){var v=c===from?to:c;if(o.indexOf(v)<0)o.push(v);});return o;}
-function setSel(g,v,on){var i=ed[g].indexOf(v);if(on&&i<0)ed[g].push(v);if(!on&&i>=0)ed[g].splice(i,1);}
-function field(g,val){return "<span class='chip edit'><input type='text' maxlength='30' autocomplete='off' enterkeyhint='done' aria-label='Nombre' placeholder='"+G[g].ph+"' value='"+esc(val)+"'><button type='button' data-a='ok' aria-label='Guardar nombre'>✓</button><button type='button' data-a='no' aria-label='Cancelar'>✕</button></span>";}
-function chips(g){
-  var list=G[g].list,sel=ed[g],a=act&&act.g===g?act:null;
-  var h=list.concat(sel.filter(function(c){return list.indexOf(c)<0;})).map(function(x){
-    var on=sel.indexOf(x)>=0?" on":"",me=a&&a.v===x&&list.indexOf(x)>=0;
-    if(me&&a.mode==="edit")return field(g,x);
-    if(me&&a.mode==="del")return "<span class='chip act' data-v='"+esc(x)+"'>¿Quitar "+esc(x)+"?<button type='button' data-a='yes' aria-label='Sí, quitar' style='color:var(--danger)'>✓</button><button type='button' data-a='no' aria-label='No'>✕</button></span>";
-    return "<span class='chip"+on+(me?" act":"")+"' data-v='"+esc(x)+"'>"+esc(x)+(me?"<button type='button' data-a='edit' aria-label='Renombrar'>✎</button><button type='button' data-a='del' aria-label='Quitar'>✕</button>":"")+"</span>";
-  }).join("");
-  h+=a&&a.mode==="add"?field(g,""):"<span class='chip add' data-a='add' aria-label='Añadir'>＋</span>";
-  $(g).innerHTML=h;
-  var inp=$(g).querySelector("input");
-  if(inp){inp.focus();inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();submit(g);}};}
-}
-function drawChips(){chips("sym");chips("ctx");}
-function submit(g){
-  var inp=$(g).querySelector("input"),v=inp.value.trim().replace(/\s+/g," "),from=act.mode==="edit"?act.v:null;
-  if(!v||v===from){act=null;chips(g);return;}
-  var match=G[g].list.filter(function(c){return c!==from&&c.toLowerCase()===v.toLowerCase();})[0];
-  if(from===null){if(!match){G[g].list.push(v);saveList(g);match=v;}setSel(g,match,true);act=null;chips(g);return;}
-  var go=function(){var to=match||v;G[g].list=swap(G[g].list,from,to);ed[g]=swap(ed[g],from,to);data.forEach(function(e){if(e[g])e[g]=swap(e[g],from,to);});saveList(g);save();act=null;chips(g);render();};
-  var ok=$(g).querySelector("[data-a=ok]");
-  if(match)twice(ok,"¿Unir?",go);else go();
-}
-function chipClick(g,e){
-  var b=e.target.closest("[data-a]"),c=e.target.closest(".chip[data-v]"),a=b&&b.getAttribute("data-a");
-  if(a==="ok"){submit(g);return;}
-  if(a==="no"){act=null;}
-  else if(a==="add"){act={g:g,mode:"add"};}
-  else if(a==="edit"||a==="del"){act.mode=a;}
-  else if(a==="yes"){if(!(ed.idx!=null&&(data[ed.idx][g]||[]).indexOf(act.v)>=0))setSel(g,act.v,false);G[g].list=G[g].list.filter(function(x){return x!==act.v;});saveList(g);act=null;}
-  else if(c){
-    // 1st tap selects, 2nd shows edit/remove, 3rd unselects
-    var v=c.getAttribute("data-v"),mine=act&&act.g===g&&act.v===v;
-    if(mine&&act.mode!=="menu")act=null;
-    else if(ed[g].indexOf(v)<0){setSel(g,v,true);act=null;}
-    else if(!mine&&G[g].list.indexOf(v)>=0)act={g:g,v:v,mode:"menu"};
-    else{setSel(g,v,false);act=null;}
+  var r = range(), m = metrics(r);
+
+  $("sub").textContent = r.label;
+  $("mlbl").textContent = monthLbl(view.y, view.mo);
+  $("mnav").style.display = view.mode === "mes" ? "flex" : "none";
+  $("rctl").style.display = view.mode === "rango" ? "flex" : "none";
+
+  $("stats").innerHTML =
+    st(m.pain, "días con dolor") +
+    st(m.med, "días con medic.", m.med >= 10 ? "var(--danger)" : "") +
+    st(m.mig, "migrañas") +
+    st(m.tri, "triptanes");
+
+  var sf = triSafety(), ks = Object.keys(sf.byM).sort(), sr = "";
+  ks.forEach(function(k){
+    var n = sf.byM[k];
+    var pct = Math.min(100, Math.round(n/6*100));
+    var col = n>6 ? "var(--danger)" : (n>=5 ? "var(--warn)" : "var(--accent)");
+    sr += "<div class='srow'><span class='m'>" + MM[+k.slice(5)-1] + " " + k.slice(2,4) + "</span>" +
+          "<div class='bar' style='flex:1'><span style='width:" + pct + "%;background:" + col + "'></span></div>" +
+          "<span class='c' style='color:" + col + "'>" + n + "/6</span></div>";
+  });
+  var sn = sf.over.length ? "<div class='note d'>⚠ Más de 2 triptanes en 24 h: " + sf.over.map(fmt).join(", ") + ".</div>" : "";
+  $("safety").innerHTML = "<h2>Triptanes · límite 6/mes, 2/24 h</h2>" + sr + sn;
+
+  var s = streaks(r);
+  $("streaks").innerHTML = "<h2>Rachas</h2>" +
+    "<div class='cmp'><span>Sin dolor (ahora)</span><b>" + s.curFree + "</b></div>" +
+    "<div class='cmp'><span>Mayor racha sin dolor</span><b>" + s.longFree + "</b></div>" +
+    "<div class='cmp'><span>Mayor racha con dolor</span><b>" + s.longPain + "</b></div>" +
+    "<div class='cmp'><span>Último día con dolor</span><b>" + (s.last ? fmt(s.last) : "—") + "</b></div>";
+
+  var fq = {};
+  m.es.forEach(function(e){ (e.ctx||[]).forEach(function(c){ fq[c] = (fq[c]||0) + 1; }); });
+  var tr = Object.keys(fq).map(function(k){ return [k, fq[k]]; }).sort(function(a, b){ return b[1] - a[1]; }).slice(0, 6);
+  var mx = tr.length ? tr[0][1] : 1, th = "";
+  tr.forEach(function(p){
+    th += "<div class='trg'><span class='l'>" + esc(p[0]) + "</span>" +
+          "<div class='b'><span style='width:" + Math.round(p[1]/mx*100) + "%'></span></div>" +
+          "<b style='width:18px;text-align:right'>" + p[1] + "</b></div>";
+  });
+  $("triggers").innerHTML = "<h2>Desencadenantes</h2>" + (tr.length ? th : "<div class='empty'>Sin datos.</div>");
+
+  var ce = $("compare");
+  if(view.mode === "mes"){
+    var py = view.mo === 1 ? view.y - 1 : view.y;
+    var pmo = view.mo === 1 ? 12 : view.mo - 1;
+    var pr = {f: ymStr(py, pmo) + "-01", t: ymStr(py, pmo) + "-" + pad(daysInMonth(py, pmo))};
+    var pmx = metrics(pr);
+    ce.style.display = "block";
+    ce.innerHTML = "<h2>Comparado con " + monthLbl(py, pmo) + "</h2>" +
+      cr("Días con dolor", m.pain, pmx.pain) +
+      cr("Días con medic.", m.med, pmx.med) +
+      cr("Migrañas", m.mig, pmx.mig) +
+      cr("Triptanes", m.tri, pmx.tri);
+  } else {
+    ce.style.display = "none";
   }
-  else return;
+
+  var rc = {remite:0, cede:0, persiste:0};
+  m.es.forEach(function(e){ if(e.resp) rc[e.resp]++; });
+  $("response").innerHTML = "<h2>Respuesta a la medicación</h2>" + rb(rc);
+
+  var es = m.es.slice().sort(function(a, b){ return b.d.localeCompare(a.d); });
+  var lh;
+  if(data.length === 0){
+    lh = "<div class='empty'>Aún no hay datos.<br><br><button class='btn p' id='oimp'>Importar mis datos (JSON)</button></div>";
+  } else {
+    lh = es.length ? es.map(card).join("") : "<div class='empty'>No hay entradas en este periodo.</div>";
+  }
+  $("list").innerHTML = lh;
+
+  var all = $("list").querySelectorAll(".entry");
+  for(var i=0; i<all.length; i++){
+    (function(el){ el.onclick = function(){ openForm(+el.getAttribute("data-i")); }; })(all[i]);
+  }
+  var oi = $("oimp");
+  if(oi) oi.onclick = function(){ $("file").click(); };
+}
+
+/* ---------- chips editables (síntomas / contexto) ---------- */
+function saveList(g){ localStorage.setItem(G[g].key, JSON.stringify(G[g].list)); }
+
+function swap(a, from, to){
+  var o = [];
+  a.forEach(function(c){ var v = c === from ? to : c; if(o.indexOf(v) < 0) o.push(v); });
+  return o;
+}
+
+function setSel(g, v, on){
+  var i = ed[g].indexOf(v);
+  if(on && i < 0) ed[g].push(v);
+  if(!on && i >= 0) ed[g].splice(i, 1);
+}
+
+function field(g, val){
+  return "<span class='chip edit'><input type='text' maxlength='30' autocomplete='off' enterkeyhint='done' aria-label='Nombre' placeholder='" + G[g].ph + "' value='" + esc(val) + "'>" +
+         "<button type='button' data-a='ok' aria-label='Guardar nombre'>✓</button>" +
+         "<button type='button' data-a='no' aria-label='Cancelar'>✕</button></span>";
+}
+
+function chips(g){
+  var list = G[g].list, sel = ed[g], a = act && act.g === g ? act : null;
+  var h = list.concat(sel.filter(function(c){ return list.indexOf(c) < 0; })).map(function(x){
+    var on = sel.indexOf(x) >= 0 ? " on" : "";
+    var me = a && a.v === x && list.indexOf(x) >= 0;
+    if(me && a.mode === "edit") return field(g, x);
+    if(me && a.mode === "del"){
+      return "<span class='chip act' data-v='" + esc(x) + "'>¿Quitar " + esc(x) + "?" +
+             "<button type='button' data-a='yes' aria-label='Sí, quitar' style='color:var(--danger)'>✓</button>" +
+             "<button type='button' data-a='no' aria-label='No'>✕</button></span>";
+    }
+    return "<span class='chip" + on + (me ? " act" : "") + "' data-v='" + esc(x) + "'>" + esc(x) +
+           (me ? "<button type='button' data-a='edit' aria-label='Renombrar'>✎</button><button type='button' data-a='del' aria-label='Quitar'>✕</button>" : "") +
+           "</span>";
+  }).join("");
+  h += a && a.mode === "add" ? field(g, "") : "<span class='chip add' data-a='add' aria-label='Añadir'>＋</span>";
+  $(g).innerHTML = h;
+  var inp = $(g).querySelector("input");
+  if(inp){
+    inp.focus();
+    inp.onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); submit(g); } };
+  }
+}
+
+function drawChips(){ chips("sym"); chips("ctx"); }
+
+function submit(g){
+  var inp = $(g).querySelector("input");
+  var v = inp.value.trim().replace(/\s+/g, " ");
+  var from = act.mode === "edit" ? act.v : null;
+  if(!v || v === from){ act = null; chips(g); return; }
+  var match = G[g].list.filter(function(c){ return c !== from && c.toLowerCase() === v.toLowerCase(); })[0];
+  if(from === null){
+    if(!match){ G[g].list.push(v); saveList(g); match = v; }
+    setSel(g, match, true);
+    act = null;
+    chips(g);
+    return;
+  }
+  var go = function(){
+    var to = match || v;
+    G[g].list = swap(G[g].list, from, to);
+    ed[g] = swap(ed[g], from, to);
+    data.forEach(function(e){ if(e[g]) e[g] = swap(e[g], from, to); });
+    saveList(g);
+    save();
+    act = null;
+    chips(g);
+    render();
+  };
+  var ok = $(g).querySelector("[data-a=ok]");
+  if(match) twice(ok, "¿Unir?", go); else go();
+}
+
+function chipClick(g, e){
+  var b = e.target.closest("[data-a]");
+  var c = e.target.closest(".chip[data-v]");
+  var a = b && b.getAttribute("data-a");
+  if(a === "ok"){ submit(g); return; }
+  if(a === "no"){
+    act = null;
+  } else if(a === "add"){
+    act = {g:g, mode:"add"};
+  } else if(a === "edit" || a === "del"){
+    act.mode = a;
+  } else if(a === "yes"){
+    if(!(ed.idx != null && (data[ed.idx][g]||[]).indexOf(act.v) >= 0)) setSel(g, act.v, false);
+    G[g].list = G[g].list.filter(function(x){ return x !== act.v; });
+    saveList(g);
+    act = null;
+  } else if(c){
+    /* 1.º toque selecciona, 2.º muestra editar/quitar, 3.º deselecciona */
+    var v = c.getAttribute("data-v");
+    var mine = act && act.g === g && act.v === v;
+    if(mine && act.mode !== "menu") act = null;
+    else if(ed[g].indexOf(v) < 0){ setSel(g, v, true); act = null; }
+    else if(!mine && G[g].list.indexOf(v) >= 0) act = {g:g, v:v, mode:"menu"};
+    else { setSel(g, v, false); act = null; }
+  } else {
+    return;
+  }
   drawChips();
 }
-document.addEventListener("click",function(e){
-  if(!act||e.target.closest("#sym .chip,#ctx .chip"))return;
-  var inp=$(act.g).querySelector("input");
-  if(inp){var v=inp.value.trim();if(v&&v!==(act.v||""))return;}
-  act=null;drawChips();
-},true);
-function openForm(i){act=null;disarm($("del"));var e=i!=null?data[i]:null;ed={idx:i,sev:e?e.sev:null,sym:e?(e.sym||[]).slice():[],ctx:e?(e.ctx||[]).slice():[],meds:e?JSON.parse(JSON.stringify(e.meds||[])):[],resp:e?e.resp:null};$("ftitle").textContent=e?"Editar":"Nueva entrada";$("fd").value=e?e.d:todayStr();$("ft").value=e?(e.t||""):"";$("fn").value=e?e.nt||"":"";sc("sev",ed.sev);sc("resp",ed.resp);drawChips();rmeds();$("del").style.display=e?"block":"none";$("ov").classList.add("on");document.querySelector(".modal").scrollTop=0;}
-function sc(id,v){var cs=$(id).querySelectorAll(".chip");for(var i=0;i<cs.length;i++)cs[i].className="chip"+(id==="sev"?" sc":"")+(cs[i].getAttribute("data-v")===v?" on":"");}
-function medLbl(n){return n==="espidifen"?"Espidifén":n.charAt(0).toUpperCase()+n.slice(1);}
-function hm(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes());}
-function rmeds(){
-  $("ml").innerHTML=ed.meds.map(function(m,k){var l=esc(medLbl(m.n));return "<div class='dose'><span>"+l+(m.c>1?" ×"+m.c:"")+"</span><input type='time' value='"+esc(m.h||"")+"' data-k='"+k+"' aria-label='Hora de la toma de "+l+"'><button type='button' data-x='"+k+"' aria-label='Quitar toma de "+l+"'>✕</button></div>";}).join("");
+
+document.addEventListener("click", function(e){
+  if(!act || e.target.closest("#sym .chip,#ctx .chip")) return;
+  var inp = $(act.g).querySelector("input");
+  if(inp){ var v = inp.value.trim(); if(v && v !== (act.v||"")) return; }
+  act = null;
+  drawChips();
+}, true);
+
+/* ---------- modal de entrada ---------- */
+function sc(id, v){
+  var cs = $(id).querySelectorAll(".chip");
+  for(var i=0; i<cs.length; i++){
+    cs[i].className = "chip" + (id === "sev" ? " sc" : "") + (cs[i].getAttribute("data-v") === v ? " on" : "");
+  }
 }
-$("seg").onclick=function(e){var m=e.target.getAttribute("data-m");if(m){view.mode=m;var bs=$("seg").querySelectorAll("button");for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===e.target?"on":"";render();}};
-$("pm").onclick=function(){if(view.mo===1){view.mo=12;view.y--;}else view.mo--;render();};
-$("nm").onclick=function(){if(view.mo===12){view.mo=1;view.y++;}else view.mo++;render();};
-$("rf").onchange=render;$("rt").onchange=render;
-$("pcancel").onclick=closePrev;
-$("pm2").oninput=prevChips;
-$("pchips").onclick=function(e){var k=e.target.getAttribute("data-k");if(k==null)return;var l=prevLines(),n=l.filter(function(x){return medKey(x)!==k;});if(n.length===l.length)n.push(pastMeds()[k]);$("pm2").value=n.join("\n");prevChips();};
-$("psave").onclick=function(){
-  var d=$("pd").value;if(!d){alert("Elige la fecha.");return;}
-  var meds=$("pm2").value.split("\n").map(function(x){return x.trim();}).filter(Boolean);
-  var old=pedit!=null?prev[pedit]:null;
-  var clash=prev.filter(function(c){return c.d===d&&c!==old;})[0];
-  var go=function(){prev=prev.filter(function(c){return c!==old&&c!==clash;});prev.push({d:d,meds:meds});savePrev();closePrev();render();};
-  if(clash)twice(this,"¿Sustituir?",go);else go();
+
+function rmeds(){
+  $("ml").innerHTML = ed.meds.map(function(m, k){
+    var l = esc(medLbl(m.n));
+    return "<div class='dose'><span>" + l + (m.c>1 ? " ×"+m.c : "") + "</span>" +
+           "<input type='time' value='" + esc(m.h||"") + "' data-k='" + k + "' aria-label='Hora de la toma de " + l + "'>" +
+           "<button type='button' data-x='" + k + "' aria-label='Quitar toma de " + l + "'>✕</button></div>";
+  }).join("");
+}
+
+function openForm(i){
+  act = null;
+  disarm($("del"));
+  var e = i != null ? data[i] : null;
+  ed = {
+    idx: i,
+    sev: e ? e.sev : null,
+    sym: e ? (e.sym||[]).slice() : [],
+    ctx: e ? (e.ctx||[]).slice() : [],
+    meds: e ? JSON.parse(JSON.stringify(e.meds||[])) : [],
+    resp: e ? e.resp : null
+  };
+  $("ftitle").textContent = e ? "Editar" : "Nueva entrada";
+  $("fd").value = e ? e.d : todayStr();
+  $("ft").value = e ? (e.t||"") : hm();
+  $("fn").value = e ? (e.nt||"") : "";
+  $("mwarn").style.display = "none";
+  sc("sev", ed.sev);
+  sc("resp", ed.resp);
+  drawChips();
+  rmeds();
+  $("del").style.display = e ? "block" : "none";
+  $("ov").classList.add("on");
+  document.querySelector(".modal").scrollTop = 0;
+}
+
+/* ---------- eventos ---------- */
+$("seg").onclick = function(e){
+  var m = e.target.getAttribute("data-m");
+  if(!m) return;
+  view.mode = m;
+  var bs = $("seg").querySelectorAll("button");
+  for(var i=0; i<bs.length; i++) bs[i].className = bs[i] === e.target ? "on" : "";
+  render();
 };
-$("pdel").onclick=function(){twice(this,"Toca otra vez para eliminar",function(){prev.splice(pedit,1);savePrev();closePrev();render();});};
-$("add").onclick=function(){openForm(null);};
-$("cancel").onclick=function(){$("ov").classList.remove("on");};
-$("savebtn").onclick=function(){if(!ed.sev){alert("Elige la severidad.");return;}var was=ed.idx!=null?data[ed.idx]:null;var o={d:$("fd").value,t:$("ft").value||null,sev:ed.sev,int:was&&was.sev===ed.sev?was.int:undefined,sym:ed.sym,ctx:ed.ctx,meds:ed.meds,resp:ed.resp,nt:$("fn").value};if(ed.idx!=null)data[ed.idx]=o;else data.push(o);save();$("ov").classList.remove("on");render();};
-$("del").onclick=function(){twice(this,"Toca otra vez para eliminar",function(){data.splice(ed.idx,1);save();$("ov").classList.remove("on");render();});};
-$("sev").onclick=function(e){var v=e.target.getAttribute("data-v");if(v){ed.sev=v;sc("sev",v);}};
-$("resp").onclick=function(e){var v=e.target.getAttribute("data-v");if(v){ed.resp=ed.resp===v?null:v;sc("resp",ed.resp);}};
-$("sym").onclick=function(e){chipClick("sym",e);};
-$("ctx").onclick=function(e){chipClick("ctx",e);};
-$("mchips").onclick=function(e){var n=e.target.getAttribute("data-n");if(!n)return;ed.meds.push({n:n,c:1,h:$("fd").value===todayStr()?hm():undefined});rmeds();};
-$("ml").onchange=function(e){var k=e.target.getAttribute("data-k");if(k!=null)ed.meds[+k].h=e.target.value||undefined;};
-$("ml").onclick=function(e){var k=e.target.getAttribute("data-x");if(k!=null){ed.meds.splice(+k,1);rmeds();}};
-$("theme").onclick=function(){var h=document.documentElement,d=h.getAttribute("data-theme")==="dark";h.setAttribute("data-theme",d?"light":"dark");localStorage.setItem("migrana_theme",d?"light":"dark");};
-if(localStorage.getItem("migrana_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");
-$("mbtn").onclick=function(e){e.stopPropagation();$("menu").classList.toggle("on");};
-document.addEventListener("click",function(){$("menu").classList.remove("on");});
-function dl(name,txt,type){var b=new Blob([txt],{type:type});var u=URL.createObjectURL(b);var a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
-$("mJson").onclick=function(){dl("migranas.json",JSON.stringify({entradas:data,preventiva:prev,sintomas:G.sym.list,contexto:G.ctx.list},null,2),"application/json");};
-$("mCsv").onclick=function(){var h=["fecha","hora","severidad","intensidad","sintomas","contexto","medicacion","respuesta","notas","preventiva"];var rows=data.slice().sort(function(a,b){return a.d.localeCompare(b.d);}).map(function(e){return [e.d,e.t||"",SEVL[e.sev],e.int||"",(e.sym||[]).join("; "),(e.ctx||[]).join("; "),(e.meds||[]).map(function(m){return m.n+(m.c>1?" x"+m.c:"")+(m.h?" ("+m.h+")":"");}).join("; "),e.resp||"",(e.nt||"").replace(/\n/g," "),prevAt(e.d)?prevTxt(prevAt(e.d)):""].map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");});dl("migranas.csv","\ufeff"+h.join(",")+"\n"+rows.join("\n"),"text/csv");};
-$("mResumen").onclick=function(){var r=range(),m=metrics(r),sf=triSafety(),s=streaks(r);var over=sf.over.filter(function(d){return d>=r.f&&d<=r.t;});var rc={remite:0,cede:0,persiste:0};m.es.forEach(function(e){if(e.resp)rc[e.resp]++;});var fq={};m.es.forEach(function(e){(e.ctx||[]).forEach(function(c){fq[c]=(fq[c]||0)+1;});});var tt=Object.keys(fq).map(function(k){return[k,fq[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,4).map(function(p){return p[0]+" ("+p[1]+")";}).join(", ")||"—";var t="RESUMEN DE MIGRAÑAS\nPeriodo: "+r.label+" ("+r.f+" a "+r.t+")\n\nPreventiva: "+(prevIn(r).map(function(c){return "desde "+fmt(c.d)+": "+prevTxt(c);}).join("; ")||"sin registrar")+"\n\nDías con dolor: "+m.pain+"\nDías con medicación: "+m.med+"\nMigrañas: "+m.mig+"\nTriptanes: "+m.tri+" (límite 6/mes)\nAINE: "+m.ns+"\n>2 triptanes/24h: "+(over.length?over.join(", "):"ninguno")+"\n\nMayor racha sin dolor: "+s.longFree+" días\nDesencadenantes: "+tt+"\nRespuesta — remite "+rc.remite+", cede "+rc.cede+", persiste "+rc.persiste;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){alert("Copiado.\n\n"+t);},function(){alert(t);});else alert(t);};
-$("mImp").onclick=function(){$("file").click();};
-$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);var d=j instanceof Array?j:j.entradas,p=j instanceof Array?[]:j.preventiva||[];if(!(d instanceof Array)||!(p instanceof Array)){alert("Formato no válido.");return;}var add=(data.length||prev.length)&&!confirm("Ya hay "+data.length+" entradas.\nAceptar = reemplazar.\nCancelar = añadir.");data=add?data.concat(d):d;if(p.length){var ds=p.map(function(c){return c.d;});prev=add?prev.filter(function(c){return ds.indexOf(c.d)<0;}).concat(p):p;savePrev();}Object.keys(G).forEach(function(g){var l=j[G[g].file];if(l instanceof Array){G[g].list=add?G[g].list.concat(l.filter(function(c){return G[g].list.indexOf(c)<0;})):l;saveList(g);}});save();render();alert("Hecho. Total: "+data.length+".");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
-$("mWipe").onclick=function(e){e.stopPropagation();twice(this,"Toca otra vez para borrar todo",function(){data=[];prev=[];Object.keys(G).forEach(function(g){G[g].list=G[g].def.slice();saveList(g);});save();savePrev();$("menu").classList.remove("on");render();});};
+
+$("pm").onclick = function(){ if(view.mo === 1){ view.mo = 12; view.y--; } else view.mo--; render(); };
+$("nm").onclick = function(){ if(view.mo === 12){ view.mo = 1; view.y++; } else view.mo++; render(); };
+$("rf").onchange = render;
+$("rt").onchange = render;
+
+$("pcancel").onclick = closePrev;
+$("pm2").oninput = prevChips;
+
+$("pchips").onclick = function(e){
+  var k = e.target.getAttribute("data-k");
+  if(k == null) return;
+  var l = prevLines();
+  var n = l.filter(function(x){ return medKey(x) !== k; });
+  if(n.length === l.length) n.push(pastMeds()[k]);
+  $("pm2").value = n.join("\n");
+  prevChips();
+};
+
+$("psave").onclick = function(){
+  var d = $("pd").value;
+  if(!d){ alert("Elige la fecha."); return; }
+  var meds = $("pm2").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+  var old = pedit != null ? prev[pedit] : null;
+  var clash = prev.filter(function(c){ return c.d === d && c !== old; })[0];
+  var go = function(){
+    prev = prev.filter(function(c){ return c !== old && c !== clash; });
+    prev.push({d:d, meds:meds});
+    savePrev();
+    closePrev();
+    render();
+  };
+  if(clash) twice(this, "¿Sustituir?", go); else go();
+};
+
+$("pdel").onclick = function(){
+  twice(this, "Toca otra vez para eliminar", function(){
+    prev.splice(pedit, 1);
+    savePrev();
+    closePrev();
+    render();
+  });
+};
+
+$("add").onclick = function(){ openForm(null); };
+$("cancel").onclick = function(){ $("ov").classList.remove("on"); };
+
+$("savebtn").onclick = function(){
+  if(!ed.sev){ alert("Elige la severidad."); return; }
+  var was = ed.idx != null ? data[ed.idx] : null;
+  var o = {
+    d: $("fd").value,
+    t: $("ft").value || null,
+    sev: ed.sev,
+    int: was && was.sev === ed.sev ? was.int : undefined,
+    sym: ed.sym,
+    ctx: ed.ctx,
+    meds: ed.meds,
+    resp: ed.resp,
+    nt: $("fn").value
+  };
+  if(ed.idx != null) data[ed.idx] = o; else data.push(o);
+  save();
+  $("ov").classList.remove("on");
+  render();
+};
+
+$("del").onclick = function(){
+  twice(this, "Toca otra vez para eliminar", function(){
+    data.splice(ed.idx, 1);
+    save();
+    $("ov").classList.remove("on");
+    render();
+  });
+};
+
+$("sev").onclick = function(e){
+  var v = e.target.getAttribute("data-v");
+  if(v){ ed.sev = v; sc("sev", v); }
+};
+
+$("resp").onclick = function(e){
+  var v = e.target.getAttribute("data-v");
+  if(v){ ed.resp = ed.resp === v ? null : v; sc("resp", ed.resp); }
+};
+
+$("sym").onclick = function(e){ chipClick("sym", e); };
+$("ctx").onclick = function(e){ chipClick("ctx", e); };
+
+$("mchips").onclick = function(e){
+  var n = e.target.getAttribute("data-n");
+  if(!n) return;
+  var h = $("fd").value === todayStr() ? hm() : "12:00";
+  if(isTri(n) && triIn24($("fd").value + "T" + h + ":00") >= 2){
+    var w = $("mwarn");
+    w.textContent = "Ya hay 2 triptanes en las últimas 24 h. No se puede añadir otro.";
+    w.style.display = "block";
+    clearTimeout(w.t);
+    w.t = setTimeout(function(){ w.style.display = "none"; }, 6000);
+    return;
+  }
+  $("mwarn").style.display = "none";
+  ed.meds.push({n:n, c:1, h: $("fd").value === todayStr() ? hm() : undefined});
+  rmeds();
+};
+
+$("ml").onchange = function(e){
+  var k = e.target.getAttribute("data-k");
+  if(k != null) ed.meds[+k].h = e.target.value || undefined;
+};
+
+$("ml").onclick = function(e){
+  var k = e.target.getAttribute("data-x");
+  if(k != null){ ed.meds.splice(+k, 1); rmeds(); }
+};
+
+$("theme").onclick = function(){
+  var h = document.documentElement;
+  var d = h.getAttribute("data-theme") === "dark";
+  h.setAttribute("data-theme", d ? "light" : "dark");
+  localStorage.setItem("migrana_theme", d ? "light" : "dark");
+};
+if(localStorage.getItem("migrana_theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
+
+$("mbtn").onclick = function(e){ e.stopPropagation(); $("menu").classList.toggle("on"); };
+document.addEventListener("click", function(){ $("menu").classList.remove("on"); });
+
+/* ---------- exportar / importar ---------- */
+function dl(name, txt, type){
+  var b = new Blob([txt], {type:type});
+  var u = URL.createObjectURL(b);
+  var a = document.createElement("a");
+  a.href = u;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(u);
+}
+
+$("mJson").onclick = function(){
+  dl("migranas.json", JSON.stringify({entradas:data, preventiva:prev, sintomas:G.sym.list, contexto:G.ctx.list}, null, 2), "application/json");
+};
+
+$("mCsv").onclick = function(){
+  var h = ["fecha","hora","severidad","intensidad","sintomas","contexto","medicacion","respuesta","notas","preventiva"];
+  var rows = data.slice().sort(function(a, b){ return a.d.localeCompare(b.d); }).map(function(e){
+    return [
+      e.d,
+      e.t || "",
+      SEVL[e.sev],
+      e.int || "",
+      (e.sym||[]).join("; "),
+      (e.ctx||[]).join("; "),
+      (e.meds||[]).map(function(m){ return m.n + (m.c>1 ? " x"+m.c : "") + (m.h ? " ("+m.h+")" : ""); }).join("; "),
+      e.resp || "",
+      (e.nt||"").replace(/\n/g, " "),
+      prevAt(e.d) ? prevTxt(prevAt(e.d)) : ""
+    ].map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(",");
+  });
+  dl("migranas.csv", "\ufeff" + h.join(",") + "\n" + rows.join("\n"), "text/csv");
+};
+
+$("mResumen").onclick = function(){
+  var r = range(), m = metrics(r), sf = triSafety(), s = streaks(r);
+  var over = sf.over.filter(function(d){ return d >= r.f && d <= r.t; });
+  var rc = {remite:0, cede:0, persiste:0};
+  m.es.forEach(function(e){ if(e.resp) rc[e.resp]++; });
+  var fq = {};
+  m.es.forEach(function(e){ (e.ctx||[]).forEach(function(c){ fq[c] = (fq[c]||0) + 1; }); });
+  var tt = Object.keys(fq).map(function(k){ return [k, fq[k]]; })
+    .sort(function(a, b){ return b[1] - a[1]; })
+    .slice(0, 4)
+    .map(function(p){ return p[0] + " (" + p[1] + ")"; })
+    .join(", ") || "—";
+  var t = "RESUMEN DE MIGRAÑAS\n" +
+    "Periodo: " + r.label + " (" + r.f + " a " + r.t + ")\n\n" +
+    "Preventiva: " + (prevIn(r).map(function(c){ return "desde " + fmt(c.d) + ": " + prevTxt(c); }).join("; ") || "sin registrar") + "\n\n" +
+    "Días con dolor: " + m.pain + "\n" +
+    "Días con medicación: " + m.med + "\n" +
+    "Migrañas: " + m.mig + "\n" +
+    "Triptanes: " + m.tri + " (límite 6/mes)\n" +
+    "AINE: " + m.ns + "\n" +
+    ">2 triptanes/24h: " + (over.length ? over.join(", ") : "ninguno") + "\n\n" +
+    "Mayor racha sin dolor: " + s.longFree + " días\n" +
+    "Desencadenantes: " + tt + "\n" +
+    "Respuesta — remite " + rc.remite + ", cede " + rc.cede + ", persiste " + rc.persiste;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){ alert("Copiado.\n\n" + t); }, function(){ alert(t); });
+  } else {
+    alert(t);
+  }
+};
+
+$("mImp").onclick = function(){ $("file").click(); };
+
+$("file").onchange = function(e){
+  var f = e.target.files[0];
+  if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    try {
+      var j = JSON.parse(rd.result);
+      var d = j instanceof Array ? j : j.entradas;
+      var p = j instanceof Array ? [] : (j.preventiva || []);
+      if(!(d instanceof Array) || !(p instanceof Array)){ alert("Formato no válido."); return; }
+      var add = (data.length || prev.length) && !confirm("Ya hay " + data.length + " entradas.\nAceptar = reemplazar.\nCancelar = añadir.");
+      data = add ? data.concat(d) : d;
+      if(p.length){
+        var ds = p.map(function(c){ return c.d; });
+        prev = add ? prev.filter(function(c){ return ds.indexOf(c.d) < 0; }).concat(p) : p;
+        savePrev();
+      }
+      Object.keys(G).forEach(function(g){
+        var l = j[G[g].file];
+        if(l instanceof Array){
+          G[g].list = add ? G[g].list.concat(l.filter(function(c){ return G[g].list.indexOf(c) < 0; })) : l;
+          saveList(g);
+        }
+      });
+      save();
+      render();
+      alert("Hecho. Total: " + data.length + ".");
+    } catch(x){
+      alert("Archivo no válido.");
+    }
+  };
+  rd.readAsText(f);
+  e.target.value = "";
+};
+
+$("mWipe").onclick = function(e){
+  e.stopPropagation();
+  twice(this, "Toca otra vez para borrar todo", function(){
+    data = [];
+    prev = [];
+    Object.keys(G).forEach(function(g){ G[g].list = G[g].def.slice(); saveList(g); });
+    save();
+    savePrev();
+    $("menu").classList.remove("on");
+    render();
+  });
+};
+
+/* ---------- arranque ---------- */
 render();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
