@@ -67,9 +67,10 @@ body:has(.ov.on){overflow:hidden}
 .sc.on[data-v=leve]{background:var(--leve);border-color:var(--leve);color:#fff}
 .sc.on[data-v=moderada]{background:var(--mod);border-color:var(--mod);color:#fff}
 .sc.on[data-v=migrana]{background:var(--mig);border-color:var(--mig);color:#fff}
-.mr{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px;margin-bottom:8px}.mr select{grid-column:1/-1}.mr select,.mr input{width:100%;min-width:0}
-.mp{display:inline-block;background:var(--accent-bg);color:var(--accent);border-radius:16px;padding:4px 10px;font-size:12px;margin:0 6px 4px 0}
-.mp b{cursor:pointer}
+.chip{font-family:inherit}
+.dose{display:flex;align-items:center;gap:8px;margin-top:6px;background:var(--accent-bg);color:var(--accent);border-radius:12px;padding:4px 4px 4px 12px;font-size:13px}
+.dose span{flex:1;min-width:0}.dose input{width:118px;height:36px;padding:4px 8px}
+.dose button{background:transparent;border:0;color:inherit;font-size:15px;min-width:40px;height:40px;cursor:pointer}
 .menu{position:absolute;right:14px;top:56px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;display:none;z-index:40;min-width:220px}
 .menu.on{display:block}
 .menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
@@ -123,7 +124,7 @@ body:has(.ov.on){overflow:hidden}
   <div class="fld"><label>Severidad</label><div id="sev"><span class="chip sc" data-v="leve">Cefalea leve (1–3)</span><span class="chip sc" data-v="moderada">Moderada (4–6)</span><span class="chip sc" data-v="migrana">Migraña (7–10)</span></div></div>
   <div class="fld"><label>Síntomas</label><div id="sym"></div></div>
   <div class="fld"><label>Contexto</label><div id="ctx"></div></div>
-  <div class="fld"><label>Medicación</label><div class="mr"><select id="mn"><option value="espidifen">Espidifén</option><option value="almotriptán">Almotriptán</option></select><input type="number" id="mc" min="1" max="6" value="1" aria-label="Cantidad"><input type="time" id="mt" aria-label="Hora de la toma"><button class="btn" id="madd">Añadir</button></div><div id="ml"></div></div>
+  <div class="fld"><label>Medicación</label><div id="mchips"><button type="button" class="chip" data-n="espidifen">＋ Espidifén</button><button type="button" class="chip" data-n="almotriptán">＋ Almotriptán</button></div><div id="ml"></div></div>
   <div class="fld"><label>Respuesta</label><div id="resp"><span class="chip" data-v="remite">Remite</span><span class="chip" data-v="cede">Cede, no remite</span><span class="chip" data-v="persiste">Persiste</span></div></div>
   <div class="fld"><label>Notas</label><textarea id="fn" rows="3" style="width:100%"></textarea></div>
   <button class="btn dg" id="del" style="display:none;width:100%">Eliminar</button>
@@ -259,7 +260,7 @@ function render(){
 function st(n,l,c){return "<div class='stat'><div class='n'"+(c?" style='color:"+c+"'":"")+">"+n+"</div><div class='l'>"+l+"</div></div>";}
 function cr(l,a,b){var d=a-b,c=d>0?"up":d<0?"dn":"fl",ar=d>0?"▲":d<0?"▼":"–";return "<div class='cmp'><span>"+l+"</span><span><b>"+a+"</b> <span class='"+c+"'>"+ar+" "+Math.abs(d)+"</span></span></div>";}
 function rb(o){var tot=o.remite+o.cede+o.persiste;if(!tot)return "<div style='font-size:12px;color:var(--muted)'>Sin datos de respuesta.</div>";function sg(v,c){return v?"<span style='width:"+Math.round(v/tot*100)+"%;background:"+c+"'></span>":"";}return "<div class='bar' style='height:16px;display:flex'>"+sg(o.remite,"var(--accent)")+sg(o.cede,"var(--mod)")+sg(o.persiste,"var(--danger)")+"</div><div style='font-size:10px;color:var(--muted);margin-top:3px'>remite "+o.remite+" · cede "+o.cede+" · persiste "+o.persiste+"</div>";}
-function card(e){var i=data.indexOf(e);var md=(e.meds||[]).map(function(m){return "<span class='tag "+(isTri(m.n)?"tri":"ns")+"'>"+m.n+(m.c>1?" ×"+m.c:"")+"</span>";}).join("");var cx=(e.ctx||[]).map(function(c){return "<span class='tag ctx'>"+esc(c)+"</span>";}).join("");var sy=(e.sym||[]).map(function(s){return "<span class='tag sym'>"+esc(s)+"</span>";}).join("");return "<div class='entry' data-i='"+i+"'><div class='eh'><span class='dot' style='background:"+SEVC[e.sev]+"'></span><span class='ed'>"+fmt(e.d)+(e.t?" · "+e.t:"")+"</span><span class='em'>"+SEVL[e.sev]+"</span></div>"+((md||cx||sy)?"<div class='tags'>"+md+cx+sy+"</div>":"")+(e.nt?"<div class='nt'>"+esc(e.nt)+"</div>":"")+"</div>";}
+function card(e){var i=data.indexOf(e);var md=(e.meds||[]).map(function(m){return "<span class='tag "+(isTri(m.n)?"tri":"ns")+"'>"+m.n+(m.c>1?" ×"+m.c:"")+(m.h?" · "+esc(m.h):"")+"</span>";}).join("");var cx=(e.ctx||[]).map(function(c){return "<span class='tag ctx'>"+esc(c)+"</span>";}).join("");var sy=(e.sym||[]).map(function(s){return "<span class='tag sym'>"+esc(s)+"</span>";}).join("");return "<div class='entry' data-i='"+i+"'><div class='eh'><span class='dot' style='background:"+SEVC[e.sev]+"'></span><span class='ed'>"+fmt(e.d)+(e.t?" · "+e.t:"")+"</span><span class='em'>"+SEVL[e.sev]+"</span></div>"+((md||cx||sy)?"<div class='tags'>"+md+cx+sy+"</div>":"")+(e.nt?"<div class='nt'>"+esc(e.nt)+"</div>":"")+"</div>";}
 function saveList(g){localStorage.setItem(G[g].key,JSON.stringify(G[g].list));}
 function swap(a,from,to){var o=[];a.forEach(function(c){var v=c===from?to:c;if(o.indexOf(v)<0)o.push(v);});return o;}
 function setSel(g,v,on){var i=ed[g].indexOf(v);if(on&&i<0)ed[g].push(v);if(!on&&i>=0)ed[g].splice(i,1);}
@@ -306,7 +307,11 @@ document.addEventListener("click",function(e){
 },true);
 function openForm(i){act=null;disarm($("del"));var e=i!=null?data[i]:null;ed={idx:i,sev:e?e.sev:null,sym:e?(e.sym||[]).slice():[],ctx:e?(e.ctx||[]).slice():[],meds:e?JSON.parse(JSON.stringify(e.meds||[])):[],resp:e?e.resp:null};$("ftitle").textContent=e?"Editar":"Nueva entrada";$("fd").value=e?e.d:todayStr();$("ft").value=e?(e.t||""):"";$("fn").value=e?e.nt||"":"";sc("sev",ed.sev);sc("resp",ed.resp);drawChips();rmeds();$("del").style.display=e?"block":"none";$("ov").classList.add("on");document.querySelector(".modal").scrollTop=0;}
 function sc(id,v){var cs=$(id).querySelectorAll(".chip");for(var i=0;i<cs.length;i++)cs[i].className="chip"+(id==="sev"?" sc":"")+(cs[i].getAttribute("data-v")===v?" on":"");}
-function rmeds(){var h="";ed.meds.forEach(function(m,k){h+="<span class='mp'>"+m.n+(m.c>1?" ×"+m.c:"")+(m.h?" · "+m.h:"")+" <b data-k='"+k+"'>✕</b></span>";});$("ml").innerHTML=h;var bs=$("ml").querySelectorAll("b");for(var i=0;i<bs.length;i++){(function(b){b.onclick=function(){ed.meds.splice(+b.getAttribute("data-k"),1);rmeds();};})(bs[i]);}}
+function medLbl(n){return n==="espidifen"?"Espidifén":n.charAt(0).toUpperCase()+n.slice(1);}
+function hm(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes());}
+function rmeds(){
+  $("ml").innerHTML=ed.meds.map(function(m,k){var l=esc(medLbl(m.n));return "<div class='dose'><span>"+l+(m.c>1?" ×"+m.c:"")+"</span><input type='time' value='"+esc(m.h||"")+"' data-k='"+k+"' aria-label='Hora de la toma de "+l+"'><button type='button' data-x='"+k+"' aria-label='Quitar toma de "+l+"'>✕</button></div>";}).join("");
+}
 $("seg").onclick=function(e){var m=e.target.getAttribute("data-m");if(m){view.mode=m;var bs=$("seg").querySelectorAll("button");for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===e.target?"on":"";render();}};
 $("pm").onclick=function(){if(view.mo===1){view.mo=12;view.y--;}else view.mo--;render();};
 $("nm").onclick=function(){if(view.mo===12){view.mo=1;view.y++;}else view.mo++;render();};
@@ -331,7 +336,9 @@ $("sev").onclick=function(e){var v=e.target.getAttribute("data-v");if(v){ed.sev=
 $("resp").onclick=function(e){var v=e.target.getAttribute("data-v");if(v){ed.resp=ed.resp===v?null:v;sc("resp",ed.resp);}};
 $("sym").onclick=function(e){chipClick("sym",e);};
 $("ctx").onclick=function(e){chipClick("ctx",e);};
-$("madd").onclick=function(){ed.meds.push({n:$("mn").value,c:+$("mc").value||1,h:$("mt").value||undefined});$("mt").value="";rmeds();};
+$("mchips").onclick=function(e){var n=e.target.getAttribute("data-n");if(!n)return;ed.meds.push({n:n,c:1,h:$("fd").value===todayStr()?hm():undefined});rmeds();};
+$("ml").onchange=function(e){var k=e.target.getAttribute("data-k");if(k!=null)ed.meds[+k].h=e.target.value||undefined;};
+$("ml").onclick=function(e){var k=e.target.getAttribute("data-x");if(k!=null){ed.meds.splice(+k,1);rmeds();}};
 $("theme").onclick=function(){var h=document.documentElement,d=h.getAttribute("data-theme")==="dark";h.setAttribute("data-theme",d?"light":"dark");localStorage.setItem("migrana_theme",d?"light":"dark");};
 if(localStorage.getItem("migrana_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");
 $("mbtn").onclick=function(e){e.stopPropagation();$("menu").classList.toggle("on");};
