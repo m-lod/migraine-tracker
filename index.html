@@ -293,9 +293,16 @@ function chipClick(g,e){
   if(a==="ok"){submit(g);return;}
   if(a==="no"){act=null;}
   else if(a==="add"){act={g:g,mode:"add"};}
-  else if(a==="edit"||a==="del"){setSel(g,act.v,act.was);act.mode=a;}
-  else if(a==="yes"){G[g].list=G[g].list.filter(function(x){return x!==act.v;});saveList(g);act=null;}
-  else if(c){var v=c.getAttribute("data-v"),on=ed[g].indexOf(v)>=0,again=act&&act.g===g&&act.v===v;setSel(g,v,!on);act=again?null:{g:g,v:v,was:on,mode:"menu"};}
+  else if(a==="edit"||a==="del"){act.mode=a;}
+  else if(a==="yes"){if(!(ed.idx!=null&&(data[ed.idx][g]||[]).indexOf(act.v)>=0))setSel(g,act.v,false);G[g].list=G[g].list.filter(function(x){return x!==act.v;});saveList(g);act=null;}
+  else if(c){
+    // 1st tap selects, 2nd shows edit/remove, 3rd unselects
+    var v=c.getAttribute("data-v"),mine=act&&act.g===g&&act.v===v;
+    if(mine&&act.mode!=="menu")act=null;
+    else if(ed[g].indexOf(v)<0){setSel(g,v,true);act=null;}
+    else if(!mine&&G[g].list.indexOf(v)>=0)act={g:g,v:v,mode:"menu"};
+    else{setSel(g,v,false);act=null;}
+  }
   else return;
   drawChips();
 }
