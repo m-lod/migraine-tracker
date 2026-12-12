@@ -73,6 +73,8 @@ body:has(.ov.on){overflow:hidden}
 .menu{position:absolute;right:14px;top:56px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;display:none;z-index:40;min-width:220px}
 .menu.on{display:block}
 .menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
+.lnk{background:transparent;border:0;color:var(--accent);font-family:inherit;font-size:13px;padding:4px 0;cursor:pointer}
+.chip.sel{border:2px solid var(--accent)}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 0}
 .r2{display:flex;gap:8px}.r2>*{flex:1;min-width:0}.r2 label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
 .r2 input{min-width:0;max-width:100%;height:40px}
@@ -117,7 +119,8 @@ body:has(.ov.on){overflow:hidden}
   <div class="fld"><label>Severidad</label><div id="sev"><span class="chip sc" data-v="leve">Cefalea leve (1–3)</span><span class="chip sc" data-v="moderada">Moderada (4–6)</span><span class="chip sc" data-v="migrana">Migraña (7–10)</span></div></div>
   <div class="fld"><label>Intensidad: <b id="io">5</b></label><input type="range" id="fi" min="1" max="10" value="5" style="width:100%"></div>
   <div class="fld"><label>Síntomas</label><div id="sym"></div></div>
-  <div class="fld"><label>Contexto</label><div id="ctx"></div></div>
+  <div class="fld"><label>Contexto</label><div id="ctx"></div><button type="button" class="lnk" id="cedit">Editar chips</button>
+    <div id="cpanel" style="display:none"><div class="sub" id="chint" style="margin-bottom:6px"></div><div class="r2"><input type="text" id="cname" maxlength="30" autocomplete="off" aria-label="Nombre del chip" style="min-width:0"><button type="button" class="btn" id="csave" style="flex:0 0 auto">Añadir</button><button type="button" class="btn dg" id="crem" style="flex:0 0 auto;display:none">Quitar</button></div></div></div>
   <div class="fld"><label>Medicación</label><div class="mr"><select id="mn"><option value="espidifen">Espidifén</option><option value="almotriptán">Almotriptán</option></select><input type="number" id="mc" min="1" max="6" value="1" aria-label="Cantidad"><input type="time" id="mt" aria-label="Hora de la toma"><button class="btn" id="madd">Añadir</button></div><div id="ml"></div></div>
   <div class="fld"><label>Respuesta</label><div id="resp"><span class="chip" data-v="remite">Remite</span><span class="chip" data-v="cede">Cede, no remite</span><span class="chip" data-v="persiste">Persiste</span></div></div>
   <div class="fld"><label>Notas</label><textarea id="fn" rows="3" style="width:100%"></textarea></div>
@@ -142,6 +145,9 @@ var data=[];try{var raw=localStorage.getItem(KEY);if(raw)data=JSON.parse(raw);}c
 var PKEY="migrana_prev_v1";
 var prev=[];try{var rp=localStorage.getItem(PKEY);if(rp)prev=JSON.parse(rp);}catch(e){}
 var pedit=null;
+var CKEY="migrana_ctx_v1";
+var ctxList=CTX.slice();try{var rc0=localStorage.getItem(CKEY);if(rc0)ctxList=JSON.parse(rc0);}catch(e){}
+var cEdit=false,cSel=null;
 var now=new Date();
 var view={mode:"mes",y:now.getFullYear(),mo:now.getMonth()+1};
 var ed={idx:null,sev:null,sym:[],ctx:[],meds:[],resp:null};
@@ -149,7 +155,7 @@ function $(id){return document.getElementById(id);}
 function disarm(b){if(b.dataset.lbl){clearTimeout(b.armT);b.textContent=b.dataset.lbl;delete b.dataset.lbl;}}
 function twice(b,msg,fn){if(b.dataset.lbl){disarm(b);fn();return;}b.dataset.lbl=b.textContent;b.textContent=msg;b.armT=setTimeout(function(){disarm(b);},4000);}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));}
-function esc(s){return(s||"").replace(/[&<>]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+function esc(s){return(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function isTri(n){return n==="almotriptán";}
 function pad(n){return(n<10?"0":"")+n;}
 function ymStr(y,m){return y+"-"+pad(m);}
@@ -232,7 +238,7 @@ function render(){
   var fq={};m.es.forEach(function(e){(e.ctx||[]).forEach(function(c){fq[c]=(fq[c]||0)+1;});});
   var tr=Object.keys(fq).map(function(k){return[k,fq[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,6);
   var mx=tr.length?tr[0][1]:1,th="";
-  tr.forEach(function(p){th+="<div class='trg'><span class='l'>"+p[0]+"</span><div class='b'><span style='width:"+Math.round(p[1]/mx*100)+"%'></span></div><b style='width:18px;text-align:right'>"+p[1]+"</b></div>";});
+  tr.forEach(function(p){th+="<div class='trg'><span class='l'>"+esc(p[0])+"</span><div class='b'><span style='width:"+Math.round(p[1]/mx*100)+"%'></span></div><b style='width:18px;text-align:right'>"+p[1]+"</b></div>";});
   $("triggers").innerHTML="<h2>Desencadenantes</h2>"+(tr.length?th:"<div class='empty'>Sin datos.</div>");
   var ce=$("compare");
   if(view.mode==="mes"){var py=view.mo===1?view.y-1:view.y,pmo=view.mo===1?12:view.mo-1;var pr={f:ymStr(py,pmo)+"-01",t:ymStr(py,pmo)+"-"+pad(daysInMonth(py,pmo))};var pm=metrics(pr);ce.style.display="block";ce.innerHTML="<h2>Comparado con "+monthLbl(py,pmo)+"</h2>"+cr("Días con dolor",m.pain,pm.pain)+cr("Días con medic.",m.med,pm.med)+cr("Migrañas",m.mig,pm.mig)+cr("Triptanes",m.tri,pm.tri);}else ce.style.display="none";
@@ -250,9 +256,26 @@ function render(){
 function st(n,l,c){return "<div class='stat'><div class='n'"+(c?" style='color:"+c+"'":"")+">"+n+"</div><div class='l'>"+l+"</div></div>";}
 function cr(l,a,b){var d=a-b,c=d>0?"up":d<0?"dn":"fl",ar=d>0?"▲":d<0?"▼":"–";return "<div class='cmp'><span>"+l+"</span><span><b>"+a+"</b> <span class='"+c+"'>"+ar+" "+Math.abs(d)+"</span></span></div>";}
 function rb(o){var tot=o.remite+o.cede+o.persiste;if(!tot)return "<div style='font-size:12px;color:var(--muted)'>Sin datos de respuesta.</div>";function sg(v,c){return v?"<span style='width:"+Math.round(v/tot*100)+"%;background:"+c+"'></span>":"";}return "<div class='bar' style='height:16px;display:flex'>"+sg(o.remite,"var(--accent)")+sg(o.cede,"var(--mod)")+sg(o.persiste,"var(--danger)")+"</div><div style='font-size:10px;color:var(--muted);margin-top:3px'>remite "+o.remite+" · cede "+o.cede+" · persiste "+o.persiste+"</div>";}
-function card(e){var i=data.indexOf(e);var md=(e.meds||[]).map(function(m){return "<span class='tag "+(isTri(m.n)?"tri":"ns")+"'>"+m.n+(m.c>1?" ×"+m.c:"")+"</span>";}).join("");var cx=(e.ctx||[]).map(function(c){return "<span class='tag ctx'>"+c+"</span>";}).join("");var sy=(e.sym||[]).map(function(s){return "<span class='tag sym'>"+s+"</span>";}).join("");return "<div class='entry' data-i='"+i+"'><div class='eh'><span class='dot' style='background:"+SEVC[e.sev]+"'></span><span class='ed'>"+fmt(e.d)+(e.t?" · "+e.t:"")+"</span><span class='em'>"+SEVL[e.sev]+(e.int?" · "+e.int:"")+"</span></div>"+((md||cx||sy)?"<div class='tags'>"+md+cx+sy+"</div>":"")+(e.nt?"<div class='nt'>"+esc(e.nt)+"</div>":"")+"</div>";}
-function chips(id,arr,sel){var h="";arr.forEach(function(x){h+="<span class='chip"+(sel.indexOf(x)>=0?" on":"")+"' data-v=\""+x+"\">"+x+"</span>";});$(id).innerHTML=h;}
-function openForm(i){disarm($("del"));var e=i!=null?data[i]:null;ed={idx:i,sev:e?e.sev:null,sym:e?(e.sym||[]).slice():[],ctx:e?(e.ctx||[]).slice():[],meds:e?JSON.parse(JSON.stringify(e.meds||[])):[],resp:e?e.resp:null};$("ftitle").textContent=e?"Editar":"Nueva entrada";$("fd").value=e?e.d:todayStr();$("ft").value=e?(e.t||""):"";$("fi").value=e&&e.int?e.int:5;$("io").textContent=e&&e.int?e.int:5;$("fn").value=e?e.nt||"":"";sc("sev",ed.sev);sc("resp",ed.resp);chips("sym",SYM,ed.sym);chips("ctx",CTX,ed.ctx);rmeds();$("del").style.display=e?"block":"none";$("ov").classList.add("on");document.querySelector(".modal").scrollTop=0;}
+function card(e){var i=data.indexOf(e);var md=(e.meds||[]).map(function(m){return "<span class='tag "+(isTri(m.n)?"tri":"ns")+"'>"+m.n+(m.c>1?" ×"+m.c:"")+"</span>";}).join("");var cx=(e.ctx||[]).map(function(c){return "<span class='tag ctx'>"+esc(c)+"</span>";}).join("");var sy=(e.sym||[]).map(function(s){return "<span class='tag sym'>"+s+"</span>";}).join("");return "<div class='entry' data-i='"+i+"'><div class='eh'><span class='dot' style='background:"+SEVC[e.sev]+"'></span><span class='ed'>"+fmt(e.d)+(e.t?" · "+e.t:"")+"</span><span class='em'>"+SEVL[e.sev]+(e.int?" · "+e.int:"")+"</span></div>"+((md||cx||sy)?"<div class='tags'>"+md+cx+sy+"</div>":"")+(e.nt?"<div class='nt'>"+esc(e.nt)+"</div>":"")+"</div>";}
+function chips(id,arr,sel){var h="";arr.forEach(function(x){h+="<span class='chip"+(sel.indexOf(x)>=0?" on":"")+"' data-v=\""+esc(x)+"\">"+esc(x)+"</span>";});$(id).innerHTML=h;}
+function saveCtx(){localStorage.setItem(CKEY,JSON.stringify(ctxList));}
+function ctxChips(){
+  if(cEdit){chips("ctx",ctxList,[]);var cs=$("ctx").querySelectorAll(".chip");for(var i=0;i<cs.length;i++)if(cs[i].getAttribute("data-v")===cSel)cs[i].className="chip sel";}
+  else chips("ctx",ctxList.concat(ed.ctx.filter(function(c){return ctxList.indexOf(c)<0;})),ed.ctx);
+  $("cedit").textContent=cEdit?"Listo":"Editar chips";$("cpanel").style.display=cEdit?"block":"none";
+  disarm($("csave"));disarm($("crem"));
+  $("cname").value=cSel||"";$("cname").placeholder="Nuevo chip";$("csave").textContent=cSel?"Renombrar":"Añadir";$("crem").style.display=cSel?"block":"none";
+  $("chint").textContent=cSel?"Renombrar cambia también las entradas anteriores. Quitar no las modifica.":"Escribe uno nuevo, o toca un chip para renombrarlo o quitarlo.";
+}
+function swap(a,from,to){var o=[];a.forEach(function(c){var v=c===from?to:c;if(o.indexOf(v)<0)o.push(v);});return o;}
+function ctxSubmit(){
+  var v=$("cname").value.trim().replace(/\s+/g," ");if(!v)return;
+  var from=cSel,match=ctxList.filter(function(c){return c!==from&&c.toLowerCase()===v.toLowerCase();})[0];
+  if(!from){if(!match){ctxList.push(v);saveCtx();match=v;}if(ed.ctx.indexOf(match)<0)ed.ctx.push(match);ctxChips();return;}
+  var go=function(){var to=match||v;ctxList=swap(ctxList,from,to);ed.ctx=swap(ed.ctx,from,to);data.forEach(function(e){if(e.ctx)e.ctx=swap(e.ctx,from,to);});saveCtx();save();cSel=null;ctxChips();render();};
+  if(match)twice($("csave"),"¿Unir?",go);else go();
+}
+function openForm(i){cEdit=false;cSel=null;disarm($("del"));var e=i!=null?data[i]:null;ed={idx:i,sev:e?e.sev:null,sym:e?(e.sym||[]).slice():[],ctx:e?(e.ctx||[]).slice():[],meds:e?JSON.parse(JSON.stringify(e.meds||[])):[],resp:e?e.resp:null};$("ftitle").textContent=e?"Editar":"Nueva entrada";$("fd").value=e?e.d:todayStr();$("ft").value=e?(e.t||""):"";$("fi").value=e&&e.int?e.int:5;$("io").textContent=e&&e.int?e.int:5;$("fn").value=e?e.nt||"":"";sc("sev",ed.sev);sc("resp",ed.resp);chips("sym",SYM,ed.sym);ctxChips();rmeds();$("del").style.display=e?"block":"none";$("ov").classList.add("on");document.querySelector(".modal").scrollTop=0;}
 function sc(id,v){var cs=$(id).querySelectorAll(".chip");for(var i=0;i<cs.length;i++)cs[i].className="chip"+(id==="sev"?" sc":"")+(cs[i].getAttribute("data-v")===v?" on":"");}
 function rmeds(){var h="";ed.meds.forEach(function(m,k){h+="<span class='mp'>"+m.n+(m.c>1?" ×"+m.c:"")+(m.h?" · "+m.h:"")+" <b data-k='"+k+"'>✕</b></span>";});$("ml").innerHTML=h;var bs=$("ml").querySelectorAll("b");for(var i=0;i<bs.length;i++){(function(b){b.onclick=function(){ed.meds.splice(+b.getAttribute("data-k"),1);rmeds();};})(bs[i]);}}
 $("seg").onclick=function(e){var m=e.target.getAttribute("data-m");if(m){view.mode=m;var bs=$("seg").querySelectorAll("button");for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===e.target?"on":"";render();}};
@@ -279,7 +302,11 @@ $("fi").oninput=function(){$("io").textContent=this.value;if(!ed.sev){var v=+thi
 $("sev").onclick=function(e){var v=e.target.getAttribute("data-v");if(v){ed.sev=v;sc("sev",v);var b={leve:3,moderada:5,migrana:7}[v];$("fi").value=b;$("io").textContent=b;}};
 $("resp").onclick=function(e){var v=e.target.getAttribute("data-v");if(v){ed.resp=ed.resp===v?null:v;sc("resp",ed.resp);}};
 $("sym").onclick=function(e){tog(ed.sym,e.target);};
-$("ctx").onclick=function(e){tog(ed.ctx,e.target);};
+$("ctx").onclick=function(e){if(!cEdit){tog(ed.ctx,e.target);return;}var v=e.target.getAttribute("data-v");if(v){cSel=cSel===v?null:v;ctxChips();}};
+$("cedit").onclick=function(){cEdit=!cEdit;cSel=null;ctxChips();};
+$("csave").onclick=ctxSubmit;
+$("cname").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();ctxSubmit();}};
+$("crem").onclick=function(){twice(this,"¿Seguro?",function(){ctxList=ctxList.filter(function(c){return c!==cSel;});saveCtx();cSel=null;ctxChips();});};
 function tog(arr,el){var v=el.getAttribute("data-v");if(!v)return;var i=arr.indexOf(v);if(i<0)arr.push(v);else arr.splice(i,1);el.className="chip"+(i<0?" on":"");}
 $("madd").onclick=function(){ed.meds.push({n:$("mn").value,c:+$("mc").value||1,h:$("mt").value||undefined});$("mt").value="";rmeds();};
 $("theme").onclick=function(){var h=document.documentElement,d=h.getAttribute("data-theme")==="dark";h.setAttribute("data-theme",d?"light":"dark");localStorage.setItem("migrana_theme",d?"light":"dark");};
@@ -287,12 +314,12 @@ if(localStorage.getItem("migrana_theme")==="dark")document.documentElement.setAt
 $("mbtn").onclick=function(e){e.stopPropagation();$("menu").classList.toggle("on");};
 document.addEventListener("click",function(){$("menu").classList.remove("on");});
 function dl(name,txt,type){var b=new Blob([txt],{type:type});var u=URL.createObjectURL(b);var a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
-$("mJson").onclick=function(){dl("migranas.json",JSON.stringify({entradas:data,preventiva:prev},null,2),"application/json");};
+$("mJson").onclick=function(){dl("migranas.json",JSON.stringify({entradas:data,preventiva:prev,contexto:ctxList},null,2),"application/json");};
 $("mCsv").onclick=function(){var h=["fecha","hora","severidad","intensidad","sintomas","contexto","medicacion","respuesta","notas","preventiva"];var rows=data.slice().sort(function(a,b){return a.d.localeCompare(b.d);}).map(function(e){return [e.d,e.t||"",SEVL[e.sev],e.int||"",(e.sym||[]).join("; "),(e.ctx||[]).join("; "),(e.meds||[]).map(function(m){return m.n+(m.c>1?" x"+m.c:"")+(m.h?" ("+m.h+")":"");}).join("; "),e.resp||"",(e.nt||"").replace(/\n/g," "),prevAt(e.d)?prevTxt(prevAt(e.d)):""].map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");});dl("migranas.csv","\ufeff"+h.join(",")+"\n"+rows.join("\n"),"text/csv");};
 $("mResumen").onclick=function(){var r=range(),m=metrics(r),sf=triSafety(),s=streaks(r);var over=sf.over.filter(function(d){return d>=r.f&&d<=r.t;});var rc={remite:0,cede:0,persiste:0};m.es.forEach(function(e){if(e.resp)rc[e.resp]++;});var fq={};m.es.forEach(function(e){(e.ctx||[]).forEach(function(c){fq[c]=(fq[c]||0)+1;});});var tt=Object.keys(fq).map(function(k){return[k,fq[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,4).map(function(p){return p[0]+" ("+p[1]+")";}).join(", ")||"—";var t="RESUMEN DE MIGRAÑAS\nPeriodo: "+r.label+" ("+r.f+" a "+r.t+")\n\nPreventiva: "+(prevIn(r).map(function(c){return "desde "+fmt(c.d)+": "+prevTxt(c);}).join("; ")||"sin registrar")+"\n\nDías con dolor: "+m.pain+"\nDías con medicación: "+m.med+"\nMigrañas: "+m.mig+"\nTriptanes: "+m.tri+" (límite 6/mes)\nAINE: "+m.ns+"\n>2 triptanes/24h: "+(over.length?over.join(", "):"ninguno")+"\n\nMayor racha sin dolor: "+s.longFree+" días\nDesencadenantes: "+tt+"\nRespuesta — remite "+rc.remite+", cede "+rc.cede+", persiste "+rc.persiste;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){alert("Copiado.\n\n"+t);},function(){alert(t);});else alert(t);};
 $("mImp").onclick=function(){$("file").click();};
-$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);var d=j instanceof Array?j:j.entradas,p=j instanceof Array?[]:j.preventiva||[];if(!(d instanceof Array)||!(p instanceof Array)){alert("Formato no válido.");return;}var add=(data.length||prev.length)&&!confirm("Ya hay "+data.length+" entradas.\nAceptar = reemplazar.\nCancelar = añadir.");data=add?data.concat(d):d;if(p.length){var ds=p.map(function(c){return c.d;});prev=add?prev.filter(function(c){return ds.indexOf(c.d)<0;}).concat(p):p;savePrev();}save();render();alert("Hecho. Total: "+data.length+".");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
-$("mWipe").onclick=function(e){e.stopPropagation();twice(this,"Toca otra vez para borrar todo",function(){data=[];prev=[];save();savePrev();$("menu").classList.remove("on");render();});};
+$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);var d=j instanceof Array?j:j.entradas,p=j instanceof Array?[]:j.preventiva||[];if(!(d instanceof Array)||!(p instanceof Array)){alert("Formato no válido.");return;}var add=(data.length||prev.length)&&!confirm("Ya hay "+data.length+" entradas.\nAceptar = reemplazar.\nCancelar = añadir.");data=add?data.concat(d):d;if(p.length){var ds=p.map(function(c){return c.d;});prev=add?prev.filter(function(c){return ds.indexOf(c.d)<0;}).concat(p):p;savePrev();}if(!(j instanceof Array)&&j.contexto instanceof Array){ctxList=add?ctxList.concat(j.contexto.filter(function(c){return ctxList.indexOf(c)<0;})):j.contexto;saveCtx();}save();render();alert("Hecho. Total: "+data.length+".");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
+$("mWipe").onclick=function(e){e.stopPropagation();twice(this,"Toca otra vez para borrar todo",function(){data=[];prev=[];ctxList=CTX.slice();save();savePrev();saveCtx();$("menu").classList.remove("on");render();});};
 render();
 </script>
 </body>
