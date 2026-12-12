@@ -103,6 +103,7 @@ body:has(.ov.on){overflow:hidden}
   <div class="rng" id="rctl" style="display:none"><input type="date" id="rf"><span style="color:var(--muted)">→</span><input type="date" id="rt"></div>
   <div class="stats" id="stats"></div>
   <div class="card" id="safety"></div>
+  <div class="card" id="prevcard"></div>
   <div class="two"><div class="card" id="streaks"></div><div class="card" id="triggers"></div></div>
   <div class="card" id="compare"></div>
   <div class="card" id="response"></div>
@@ -117,10 +118,16 @@ body:has(.ov.on){overflow:hidden}
   <div class="fld"><label>Intensidad: <b id="io">5</b></label><input type="range" id="fi" min="1" max="10" value="5" style="width:100%"></div>
   <div class="fld"><label>Síntomas</label><div id="sym"></div></div>
   <div class="fld"><label>Contexto</label><div id="ctx"></div></div>
-  <div class="fld"><label>Medicación</label><div class="mr"><select id="mn"><option value="ibuprofeno">Ibuprofeno</option><option value="espidifen">Espidifén</option><option value="almotriptán">Almotriptán</option><option value="otro">Otro</option></select><input type="number" id="mc" min="1" max="6" value="1" aria-label="Cantidad"><input type="time" id="mt" aria-label="Hora de la toma"><button class="btn" id="madd">Añadir</button></div><div id="ml"></div></div>
+  <div class="fld"><label>Medicación</label><div class="mr"><select id="mn"><option value="espidifen">Espidifén</option><option value="almotriptán">Almotriptán</option></select><input type="number" id="mc" min="1" max="6" value="1" aria-label="Cantidad"><input type="time" id="mt" aria-label="Hora de la toma"><button class="btn" id="madd">Añadir</button></div><div id="ml"></div></div>
   <div class="fld"><label>Respuesta</label><div id="resp"><span class="chip" data-v="remite">Remite</span><span class="chip" data-v="cede">Cede, no remite</span><span class="chip" data-v="persiste">Persiste</span></div></div>
   <div class="fld"><label>Notas</label><textarea id="fn" rows="3" style="width:100%"></textarea></div>
   <button class="btn dg" id="del" style="display:none;width:100%">Eliminar</button>
+</div></div>
+<div class="ov" id="pov"><div class="modal">
+  <div class="mh"><button class="btn" id="pcancel">Cancelar</button><span style="font-weight:600;font-size:16px;margin-left:auto">Preventiva</span><button class="btn p" id="psave" style="margin-left:auto">Guardar</button></div>
+  <div class="fld"><label for="pd">Desde el día</label><input type="date" id="pd"></div>
+  <div class="fld"><label for="pm2">Qué tomas a partir de ese día (una por línea, con la dosis)</label><textarea id="pm2" rows="5" style="width:100%"></textarea><div class="sub">Se mantiene hasta que registres otro cambio. Déjalo vacío si dejas de tomar preventiva.</div></div>
+  <button class="btn dg" id="pdel" style="display:none;width:100%">Eliminar este cambio</button>
 </div></div>
 <input type="file" id="file" accept="application/json" style="display:none">
 <script>
@@ -132,6 +139,9 @@ var SEVC={leve:"var(--leve)",moderada:"var(--mod)",migrana:"var(--mig)"};
 var MM=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 var MML=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 var data=[];try{var raw=localStorage.getItem(KEY);if(raw)data=JSON.parse(raw);}catch(e){}
+var PKEY="migrana_prev_v1";
+var prev=[];try{var rp=localStorage.getItem(PKEY);if(rp)prev=JSON.parse(rp);}catch(e){}
+var pedit=null;
 var now=new Date();
 var view={mode:"mes",y:now.getFullYear(),mo:now.getMonth()+1};
 var ed={idx:null,sev:null,sym:[],ctx:[],meds:[],resp:null};
@@ -180,7 +190,26 @@ function triSafety(){
   for(var i=0;i<doses.length;i++){var c=0;for(var j=i;j<doses.length&&doses[j].ts-doses[i].ts<86400000;j++)c++;if(c>2)over[doses[i].d]=1;}
   return{byM:byM,over:Object.keys(over)};
 }
+function savePrev(){prev.sort(function(a,b){return a.d.localeCompare(b.d);});localStorage.setItem(PKEY,JSON.stringify(prev));}
+function prevAt(d){var p=null;prev.forEach(function(c){if(c.d<=d)p=c;});return p;}
+function prevTxt(c){return !c?"sin registrar":c.meds.length?c.meds.join(", "):"ninguna";}
+function prevIn(r){var a=prevAt(r.f),l=a?[a]:[];prev.forEach(function(c){if(c.d>r.f&&c.d<=r.t)l.push(c);});return l;}
+function renderPrev(){
+  var cur=prevAt(todayStr());
+  var h="<h2>Medicación preventiva</h2>";
+  if(cur)h+="<div style='font-size:14px'>"+esc(prevTxt(cur))+"</div><div class='sub'>desde "+fmt(cur.d)+"</div>";
+  else h+="<div class='sub'>"+(prev.length?"Sin preventiva registrada a día de hoy.":"Aún no has registrado ninguna.")+"</div>";
+  h+="<button class='btn' id='pnew' style='margin-top:10px'>"+(prev.length?"Registrar cambio":"Añadir")+"</button>";
+  if(prev.length){h+="<details style='margin-top:10px'><summary class='sub' style='cursor:pointer'>Historial ("+prev.length+")</summary>";for(var i=prev.length-1;i>=0;i--)h+="<div class='cmp prow' data-i='"+i+"' style='cursor:pointer;gap:10px'><span style='white-space:nowrap'>"+fmt(prev[i].d)+"</span><span style='text-align:right'>"+esc(prevTxt(prev[i]))+" ✎</span></div>";h+="</details>";}
+  $("prevcard").innerHTML=h;
+  $("pnew").onclick=function(){openPrev(null);};
+  var rows=$("prevcard").querySelectorAll(".prow");
+  for(var k=0;k<rows.length;k++){(function(el){el.onclick=function(){openPrev(+el.getAttribute("data-i"));};})(rows[k]);}
+}
+function openPrev(i){pedit=i;var c=i!=null?prev[i]:prevAt(todayStr());$("pd").value=i!=null?c.d:todayStr();$("pm2").value=c?c.meds.join("\n"):"";$("pdel").style.display=i!=null?"block":"none";$("pov").classList.add("on");$("pov").firstElementChild.scrollTop=0;}
+function closePrev(){$("pov").classList.remove("on");}
 function render(){
+  renderPrev();
   var r=range(),m=metrics(r);
   $("sub").textContent=r.label;
   $("mlbl").textContent=monthLbl(view.y,view.mo);
@@ -223,6 +252,17 @@ $("seg").onclick=function(e){var m=e.target.getAttribute("data-m");if(m){view.mo
 $("pm").onclick=function(){if(view.mo===1){view.mo=12;view.y--;}else view.mo--;render();};
 $("nm").onclick=function(){if(view.mo===12){view.mo=1;view.y++;}else view.mo++;render();};
 $("rf").onchange=render;$("rt").onchange=render;
+$("pcancel").onclick=closePrev;
+$("psave").onclick=function(){
+  var d=$("pd").value;if(!d){alert("Elige la fecha.");return;}
+  var meds=$("pm2").value.split("\n").map(function(x){return x.trim();}).filter(Boolean);
+  var old=pedit!=null?prev[pedit]:null;
+  var clash=prev.filter(function(c){return c.d===d&&c!==old;})[0];
+  if(clash&&!confirm("Ya hay un cambio el "+fmt(d)+". ¿Sustituirlo?"))return;
+  prev=prev.filter(function(c){return c!==old&&c!==clash;});
+  prev.push({d:d,meds:meds});savePrev();closePrev();render();
+};
+$("pdel").onclick=function(){if(confirm("¿Eliminar este cambio?")){prev.splice(pedit,1);savePrev();closePrev();render();}};
 $("add").onclick=function(){openForm(null);};
 $("cancel").onclick=function(){$("ov").classList.remove("on");};
 $("savebtn").onclick=function(){if(!ed.sev){alert("Elige la severidad.");return;}var o={d:$("fd").value,t:$("ft").value||null,sev:ed.sev,int:+$("fi").value,sym:ed.sym,ctx:ed.ctx,meds:ed.meds,resp:ed.resp,nt:$("fn").value};if(ed.idx!=null)data[ed.idx]=o;else data.push(o);save();$("ov").classList.remove("on");render();};
@@ -239,12 +279,12 @@ if(localStorage.getItem("migrana_theme")==="dark")document.documentElement.setAt
 $("mbtn").onclick=function(e){e.stopPropagation();$("menu").classList.toggle("on");};
 document.addEventListener("click",function(){$("menu").classList.remove("on");});
 function dl(name,txt,type){var b=new Blob([txt],{type:type});var u=URL.createObjectURL(b);var a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
-$("mJson").onclick=function(){dl("migranas.json",JSON.stringify(data,null,2),"application/json");};
-$("mCsv").onclick=function(){var h=["fecha","hora","severidad","intensidad","sintomas","contexto","medicacion","respuesta","notas"];var rows=data.slice().sort(function(a,b){return a.d.localeCompare(b.d);}).map(function(e){return [e.d,e.t||"",SEVL[e.sev],e.int||"",(e.sym||[]).join("; "),(e.ctx||[]).join("; "),(e.meds||[]).map(function(m){return m.n+(m.c>1?" x"+m.c:"")+(m.h?" ("+m.h+")":"");}).join("; "),e.resp||"",(e.nt||"").replace(/\n/g," ")].map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");});dl("migranas.csv","\ufeff"+h.join(",")+"\n"+rows.join("\n"),"text/csv");};
-$("mResumen").onclick=function(){var r=range(),m=metrics(r),sf=triSafety(),s=streaks(r);var over=sf.over.filter(function(d){return d>=r.f&&d<=r.t;});var rc={remite:0,cede:0,persiste:0};m.es.forEach(function(e){if(e.resp)rc[e.resp]++;});var fq={};m.es.forEach(function(e){(e.ctx||[]).forEach(function(c){fq[c]=(fq[c]||0)+1;});});var tt=Object.keys(fq).map(function(k){return[k,fq[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,4).map(function(p){return p[0]+" ("+p[1]+")";}).join(", ")||"—";var t="RESUMEN DE MIGRAÑAS\nPeriodo: "+r.label+" ("+r.f+" a "+r.t+")\n\nDías con dolor: "+m.pain+"\nDías con medicación: "+m.med+"\nMigrañas: "+m.mig+"\nTriptanes: "+m.tri+" (límite 6/mes)\nAINE: "+m.ns+"\n>2 triptanes/24h: "+(over.length?over.join(", "):"ninguno")+"\n\nMayor racha sin dolor: "+s.longFree+" días\nDesencadenantes: "+tt+"\nRespuesta — remite "+rc.remite+", cede "+rc.cede+", persiste "+rc.persiste;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){alert("Copiado.\n\n"+t);},function(){alert(t);});else alert(t);};
+$("mJson").onclick=function(){dl("migranas.json",JSON.stringify({entradas:data,preventiva:prev},null,2),"application/json");};
+$("mCsv").onclick=function(){var h=["fecha","hora","severidad","intensidad","sintomas","contexto","medicacion","respuesta","notas","preventiva"];var rows=data.slice().sort(function(a,b){return a.d.localeCompare(b.d);}).map(function(e){return [e.d,e.t||"",SEVL[e.sev],e.int||"",(e.sym||[]).join("; "),(e.ctx||[]).join("; "),(e.meds||[]).map(function(m){return m.n+(m.c>1?" x"+m.c:"")+(m.h?" ("+m.h+")":"");}).join("; "),e.resp||"",(e.nt||"").replace(/\n/g," "),prevAt(e.d)?prevTxt(prevAt(e.d)):""].map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");});dl("migranas.csv","\ufeff"+h.join(",")+"\n"+rows.join("\n"),"text/csv");};
+$("mResumen").onclick=function(){var r=range(),m=metrics(r),sf=triSafety(),s=streaks(r);var over=sf.over.filter(function(d){return d>=r.f&&d<=r.t;});var rc={remite:0,cede:0,persiste:0};m.es.forEach(function(e){if(e.resp)rc[e.resp]++;});var fq={};m.es.forEach(function(e){(e.ctx||[]).forEach(function(c){fq[c]=(fq[c]||0)+1;});});var tt=Object.keys(fq).map(function(k){return[k,fq[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,4).map(function(p){return p[0]+" ("+p[1]+")";}).join(", ")||"—";var t="RESUMEN DE MIGRAÑAS\nPeriodo: "+r.label+" ("+r.f+" a "+r.t+")\n\nPreventiva: "+(prevIn(r).map(function(c){return "desde "+fmt(c.d)+": "+prevTxt(c);}).join("; ")||"sin registrar")+"\n\nDías con dolor: "+m.pain+"\nDías con medicación: "+m.med+"\nMigrañas: "+m.mig+"\nTriptanes: "+m.tri+" (límite 6/mes)\nAINE: "+m.ns+"\n>2 triptanes/24h: "+(over.length?over.join(", "):"ninguno")+"\n\nMayor racha sin dolor: "+s.longFree+" días\nDesencadenantes: "+tt+"\nRespuesta — remite "+rc.remite+", cede "+rc.cede+", persiste "+rc.persiste;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){alert("Copiado.\n\n"+t);},function(){alert(t);});else alert(t);};
 $("mImp").onclick=function(){$("file").click();};
-$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result);if(!(d instanceof Array)){alert("Formato no válido.");return;}if(data.length&&!confirm("Ya hay "+data.length+" entradas.\nAceptar = reemplazar.\nCancelar = añadir.")){data=data.concat(d);}else data=d;save();render();alert("Hecho. Total: "+data.length+".");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
-$("mWipe").onclick=function(){if(confirm("¿Borrar TODO?")){data=[];save();render();}};
+$("file").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var j=JSON.parse(rd.result);var d=j instanceof Array?j:j.entradas,p=j instanceof Array?[]:j.preventiva||[];if(!(d instanceof Array)||!(p instanceof Array)){alert("Formato no válido.");return;}var add=(data.length||prev.length)&&!confirm("Ya hay "+data.length+" entradas.\nAceptar = reemplazar.\nCancelar = añadir.");data=add?data.concat(d):d;if(p.length){var ds=p.map(function(c){return c.d;});prev=add?prev.filter(function(c){return ds.indexOf(c.d)<0;}).concat(p):p;savePrev();}save();render();alert("Hecho. Total: "+data.length+".");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
+$("mWipe").onclick=function(){if(confirm("¿Borrar TODO?")){data=[];prev=[];save();savePrev();render();}};
 render();
 </script>
 </body>
