@@ -273,7 +273,6 @@ body:has(.ov.on){overflow:hidden}
     </div>
     <div class="mbody" id="vbody"></div>
     <div class="mfoot">
-      <button class="btn" id="vcancel">Cerrar</button>
       <button class="btn p" id="vedit">Editar</button>
     </div>
   </div>
@@ -381,767 +380,609 @@ body:has(.ov.on){overflow:hidden}
 
 <input type="file" id="file" accept="application/json" style="display:none">
 
+<script src="calc.js"></script>
 <script>
-/* ---------- constantes ---------- */
-var KEY = "migrana_v1";
-var PKEY = "migrana_prev_v1";
-var SYM = ["mareo","aura","cuello","náusea","pinchazos ojo","bruma mental","cansancio","entumecimiento"];
-var CTX = ["nublado","lluvia","tormenta","soleado","viento","dormir poco","dormir mucho","estrés","viaje","carga física","regla","PMS","spotting","anillo fuera","mosquitos"];
-var SEVL = {leve:"cefalea leve", moderada:"moderada", migrana:"migraña"};
-var SEVC = {leve:"var(--leve)", moderada:"var(--mod)", migrana:"var(--mig)"};
-var RESPL = {remite:"Remite", cede:"Cede, no remite", persiste:"Persiste"};
-var MM = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-var MML = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-var WD = ["L","M","X","J","V","S","D"];
+  /* ---------- constants ---------- */
+var ENTRIES_KEY = "migrana_v1";
+var PREVENTIVE_KEY = "migrana_prev_v1";
+var THEME_KEY = "migrana_theme";
+var DEFAULT_SYMPTOMS = ["mareo","aura","cuello","náusea","pinchazos ojo","bruma mental","cansancio","entumecimiento"];
+var DEFAULT_CONTEXT = ["nublado","lluvia","tormenta","soleado","viento","dormir poco","dormir mucho","estrés","viaje","carga física","regla","PMS","spotting","anillo fuera","mosquitos"];
+var SEVERITY_LABEL = {leve:"cefalea leve", moderada:"moderada", migrana:"migraña"};
+var SEVERITY_COLOR = {leve:"var(--leve)", moderada:"var(--mod)", migrana:"var(--mig)"};
+var RESPONSE_LABEL = {remite:"Remite", cede:"Cede, no remite", persiste:"Persiste"};
+var WEEKDAYS = ["L","M","X","J","V","S","D"];
+var TRIPTAN_MONTH_LIMIT = 6;
+var TRIPTAN_DAY_LIMIT = 2;
+var MONTHS_SHOWN = 6;
 
-/* ---------- estado ---------- */
-function load(k, def){
-  try { var r = localStorage.getItem(k); if(r) return JSON.parse(r); } catch(e){}
-  return def.slice();
+/* ---------- state ---------- */
+function loadList(key, fallback){
+  try { var raw = localStorage.getItem(key); if(raw) return JSON.parse(raw); } catch(e){}
+  return fallback.slice();
 }
 
 /**
  * @typedef {{n:string, c:number, h?:string}} Dose
  * @typedef {{d:string, t?:string|null, sev:"leve"|"moderada"|"migrana",
- *   int?:number, sym:string[], ctx:string[], meds:Dose[],
+ *   sym:string[], ctx:string[], meds:Dose[],
  *   resp?:"remite"|"cede"|"persiste"|null, nt:string}} Entry
  */
 
 /** @type {Entry[]} */
-var data = [];
-try { var raw = localStorage.getItem(KEY); if(raw) data = JSON.parse(raw); } catch(e){}
+var entries = [];
+try { var rawEntries = localStorage.getItem(ENTRIES_KEY); if(rawEntries) entries = JSON.parse(rawEntries); } catch(e){}
 
-var prev = [];
-try { var rp = localStorage.getItem(PKEY); if(rp) prev = JSON.parse(rp); } catch(e){}
+var preventive = [];
+try { var rawPrev = localStorage.getItem(PREVENTIVE_KEY); if(rawPrev) preventive = JSON.parse(rawPrev); } catch(e){}
 
-var G = {
-  sym:{key:"migrana_sym_v1", def:SYM, file:"sintomas", ph:"Nuevo síntoma"},
-  ctx:{key:"migrana_ctx_v1", def:CTX, file:"contexto", ph:"Nuevo contexto"}
+/* Editable tag vocabularies, each persisted separately and exported by name. */
+var TAGS = {
+  sym:{key:"migrana_sym_v1", fallback:DEFAULT_SYMPTOMS, exportKey:"sintomas", placeholder:"Nuevo síntoma"},
+  ctx:{key:"migrana_ctx_v1", fallback:DEFAULT_CONTEXT, exportKey:"contexto", placeholder:"Nuevo contexto"}
 };
-for(var gk in G) G[gk].list = load(G[gk].key, G[gk].def);
+for(var tagKey in TAGS) TAGS[tagKey].list = loadList(TAGS[tagKey].key, TAGS[tagKey].fallback);
 
-var pedit = null;
-var act = null;
-var extraWeeks = 0;
-var vday = null;
+var preventiveEditIndex = null;
+var chipAction = null;
+var offsetWeeks = 0;
+var viewedDay = null;
 var now = new Date();
-var anchor = ymStr(now.getFullYear(), now.getMonth() + 1);
+/* Grid geometry is pinned to `anchorMonth`; `view` is derived from whichever
+   month dominates the visible window, so sliding can change it. */
+var anchorMonth = ymStr(now.getFullYear(), now.getMonth() + 1);
 var view = {y:now.getFullYear(), mo:now.getMonth()+1};
-var ed = {idx:null, sev:null, sym:[], ctx:[], meds:[], resp:null};
+var draft = {index:null, sev:null, sym:[], ctx:[], meds:[], resp:null};
 
-/* ---------- utilidades ---------- */
+/* ---------- helpers ---------- */
 function $(id){ return document.getElementById(id); }
 
-function disarm(b){
-  if(b.dataset.lbl){ clearTimeout(b.armT); b.textContent = b.dataset.lbl; delete b.dataset.lbl; }
+function saveEntries(){ localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries)); }
+function savePreventive(){
+  preventive.sort(function(a, b){ return a.d.localeCompare(b.d); });
+  localStorage.setItem(PREVENTIVE_KEY, JSON.stringify(preventive));
 }
+function saveTags(group){ localStorage.setItem(TAGS[group].key, JSON.stringify(TAGS[group].list)); }
 
-function twice(b, msg, fn){
-  if(b.dataset.lbl){ disarm(b); fn(); return; }
-  b.dataset.lbl = b.textContent;
-  b.textContent = msg;
-  b.armT = setTimeout(function(){ disarm(b); }, 4000);
-}
-
-function save(){ localStorage.setItem(KEY, JSON.stringify(data)); }
-
-function esc(s){
+function escapeHtml(s){
   return (s||"").replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
 }
 
-function isTri(n){ return n === "almotriptán"; }
-function pad(n){ return (n<10?"0":"") + n; }
-function ymStr(y, m){ return y + "-" + pad(m); }
-function daysInMonth(y, m){ return new Date(y, m, 0).getDate(); }
-function diffDays(a, b){ return Math.round((Date.parse(b+"T00:00:00") - Date.parse(a+"T00:00:00")) / 86400000); }
-function fmt(s){ var p = s.split("-"); return (+p[2]) + " " + MM[+p[1]-1] + " " + p[0]; }
-function fmtLong(s){ var p = s.split("-"); return (+p[2]) + " de " + MML[+p[1]-1] + " de " + p[0]; }
-function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
-function monthLbl(y, m){ return MML[m-1] + " " + y; }
-function hm(){ var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-function medLbl(n){ return n === "espidifen" ? "Espidifén" : n.charAt(0).toUpperCase() + n.slice(1); }
-
-function addDaysStr(s, n){
-  var p = s.split("-");
-  var d = new Date(+p[0], +p[1]-1, +p[2]);
-  d.setDate(d.getDate() + n);
-  return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+/* Two-tap confirmation: the first tap relabels the button, the second commits.
+   Reverts itself after four seconds. */
+function disarm(button){
+  if(button.dataset.label){ clearTimeout(button.armTimer); button.textContent = button.dataset.label; delete button.dataset.label; }
 }
 
-/* lunes = 0 */
-function dow(s){
-  var p = s.split("-");
-  return (new Date(+p[0], +p[1]-1, +p[2]).getDay() + 6) % 7;
+function confirmTwice(button, prompt, action){
+  if(button.dataset.label){ disarm(button); action(); return; }
+  button.dataset.label = button.textContent;
+  button.textContent = prompt;
+  button.armTimer = setTimeout(function(){ disarm(button); }, 4000);
 }
 
-/* ---------- rango y métricas ---------- */
-function range(){
-  return {
-    f: ymStr(view.y, view.mo) + "-01",
-    t: ymStr(view.y, view.mo) + "-" + pad(daysInMonth(view.y, view.mo)),
-    label: monthLbl(view.y, view.mo)
-  };
+function currentRange(){ return monthRange(view.y, view.mo); }
+
+/* ---------- preventive card ---------- */
+function preventiveLines(){
+  return $("pm2").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
 }
 
-function inR(e, r){ return e.d >= r.f && e.d <= r.t; }
-
-function metrics(r){
-  var es = data.filter(function(e){ return inR(e, r); });
-  var pd = {}, md = {}, tri = 0, ns = 0, mig = 0;
-  es.forEach(function(e){
-    pd[e.d] = 1;
-    if(e.sev === "migrana") mig++;
-    if((e.meds||[]).length) md[e.d] = 1;
-    (e.meds||[]).forEach(function(m){ if(isTri(m.n)) tri += m.c; else ns += m.c; });
-  });
-  return {pain:Object.keys(pd).length, med:Object.keys(md).length, tri:tri, ns:ns, mig:mig, es:es};
-}
-
-function streaks(r){
-  var set = {};
-  data.forEach(function(e){ if(inR(e, r)) set[e.d] = 1; });
-  var days = Object.keys(set).sort();
-  var longPain = 0, longFree = 0;
-  if(days.length){
-    var run = 1;
-    longPain = 1;
-    for(var i=1; i<days.length; i++){
-      if(diffDays(days[i-1], days[i]) === 1) run++; else run = 1;
-      if(run > longPain) longPain = run;
-    }
-    for(var j=1; j<days.length; j++){
-      var gap = diffDays(days[j-1], days[j]) - 1;
-      if(gap > longFree) longFree = gap;
-    }
-  }
-  var o = {};
-  data.forEach(function(e){ o[e.d] = 1; });
-  var all = Object.keys(o).sort();
-  var last = all.length ? all[all.length-1] : null;
-  var curFree = last ? diffDays(last, todayStr()) : 0;
-  return {longPain:longPain, longFree:longFree, curFree:curFree, last:last};
-}
-
-/* dosis de un día, en orden cronológico */
-function doses(d){
-  var out = [];
-  data.forEach(function(e){
-    if(e.d !== d) return;
-    (e.meds||[]).forEach(function(m){
-      for(var i=0; i<(m.c||1); i++) out.push({n: m.n, h: m.h || "99:99", tri: isTri(m.n)});
-    });
-  });
-  out.sort(function(a, b){ return a.h.localeCompare(b.h); });
+/* Every preventive med ever recorded, keyed by base name, for the quick chips. */
+function pastPreventiveMeds(){
+  var out = {};
+  preventive.forEach(function(c){ c.meds.forEach(function(line){ out[medKey(line)] = line; }); });
   return out;
 }
 
-/* días en que un AINE precede a un triptán */
-function escal(r){
-  var days = {}, esc1 = 0, triDays = 0;
-  data.forEach(function(e){ if(inR(e, r)) days[e.d] = 1; });
-  Object.keys(days).forEach(function(d){
-    var ds = doses(d);
-    var firstNs = null, firstTri = null;
-    ds.forEach(function(x){
-      if(x.tri && firstTri === null) firstTri = x.h;
-      if(!x.tri && firstNs === null) firstNs = x.h;
-    });
-    if(firstTri !== null){
-      triDays++;
-      if(firstNs !== null && firstNs < firstTri) esc1++;
-    }
-  });
-  return {esc: esc1, triDays: triDays};
-}
-
-function medByMonth(){
-  var o = {};
-  data.forEach(function(e){
-    var k = e.d.slice(0,7);
-    if(!o[k]) o[k] = {tri:0, ns:0, days:{}};
-    o[k].days[e.d] = 1;
-    (e.meds||[]).forEach(function(m){
-      if(isTri(m.n)) o[k].tri += m.c; else o[k].ns += m.c;
-    });
-  });
-  return o;
-}
-
-function triOver(){
-  var ds = [];
-  data.forEach(function(e){
-    (e.meds||[]).forEach(function(m){
-      if(isTri(m.n)){
-        for(var i=0; i<m.c; i++) ds.push({ts: Date.parse(e.d+"T"+(m.h||"12:00")+":00"), d:e.d});
-      }
-    });
-  });
-  ds.sort(function(a, b){ return a.ts - b.ts; });
-  var over = {};
-  for(var i=0; i<ds.length; i++){
-    var c = 0;
-    for(var j=i; j<ds.length && ds[j].ts - ds[i].ts < 86400000; j++) c++;
-    if(c > 2) over[ds[i].d] = 1;
-  }
-  return Object.keys(over);
-}
-
-function triIn24(when){
-  var ts = Date.parse(when), n = 0;
-  data.forEach(function(e, i){
-    if(ed.idx != null && i === ed.idx) return;
-    (e.meds||[]).forEach(function(m){
-      if(!isTri(m.n)) return;
-      var t = Date.parse(e.d + "T" + (m.h||"12:00") + ":00");
-      if(Math.abs(ts - t) < 86400000) n += m.c;
-    });
-  });
-  ed.meds.forEach(function(m){
-    if(!isTri(m.n)) return;
-    var t = Date.parse($("fd").value + "T" + (m.h||"12:00") + ":00");
-    if(Math.abs(ts - t) < 86400000) n += m.c;
-  });
-  return n;
-}
-
-/* ---------- preventiva ---------- */
-function savePrev(){
-  prev.sort(function(a, b){ return a.d.localeCompare(b.d); });
-  localStorage.setItem(PKEY, JSON.stringify(prev));
-}
-
-function prevAt(d){
-  var p = null;
-  prev.forEach(function(c){ if(c.d <= d) p = c; });
-  return p;
-}
-
-function prevTxt(c){
-  return !c ? "sin registrar" : (c.meds.length ? c.meds.join(", ") : "ninguna");
-}
-
-function prevIn(r){
-  var a = prevAt(r.f), l = a ? [a] : [];
-  prev.forEach(function(c){ if(c.d > r.f && c.d <= r.t) l.push(c); });
-  return l;
-}
-
-function medName(l){ return l.replace(/\s+\d.*$/, "").trim(); }
-function medKey(l){ return medName(l).toLowerCase(); }
-function prevLines(){ return $("pm2").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean); }
-
-function pastMeds(){
-  var o = {};
-  prev.forEach(function(c){ c.meds.forEach(function(l){ o[medKey(l)] = l; }); });
-  return o;
-}
-
-function prevChips(){
-  var o = pastMeds(), on = prevLines().map(medKey);
-  $("pchips").innerHTML = Object.keys(o).sort().map(function(k){
-    var sel = on.indexOf(k) >= 0;
-    return "<button type='button' class='chip" + (sel?" on":"") + "' aria-pressed='" + sel + "' data-k='" + esc(k).replace(/'/g,"&#39;") + "'>" + esc(medName(o[k])) + "</button>";
+function renderPreventiveChips(){
+  var known = pastPreventiveMeds(), active = preventiveLines().map(medKey);
+  $("pchips").innerHTML = Object.keys(known).sort().map(function(k){
+    var selected = active.indexOf(k) >= 0;
+    return "<button type='button' class='chip" + (selected?" on":"") + "' aria-pressed='" + selected + "' data-k='" + escapeHtml(k) + "'>" + escapeHtml(medBaseName(known[k])) + "</button>";
   }).join("");
 }
 
-function renderPrev(){
-  var cur = prevAt(todayStr());
-  var h = "<h2>Medicación preventiva</h2>";
-  if(cur){
-    h += "<div style='font-size:14px'>" + esc(prevTxt(cur)) + "</div><div class='sub'>desde " + fmt(cur.d) + "</div>";
+function renderPreventiveCard(){
+  var current = preventiveAt(todayStr());
+  var html = "<h2>Medicación preventiva</h2>";
+  if(current){
+    html += "<div style='font-size:14px'>" + escapeHtml(preventiveText(current)) + "</div><div class='sub'>desde " + fmtDate(current.d) + "</div>";
   } else {
-    h += "<div class='sub'>" + (prev.length ? "Sin preventiva registrada a día de hoy." : "Aún no has registrado ninguna.") + "</div>";
+    html += "<div class='sub'>" + (preventive.length ? "Sin preventiva registrada a día de hoy." : "Aún no has registrado ninguna.") + "</div>";
   }
-  h += "<button class='btn' id='pnew' style='margin-top:10px'>" + (prev.length ? "Registrar cambio" : "Añadir") + "</button>";
-  if(prev.length){
-    h += "<details style='margin-top:10px'><summary class='sub' style='cursor:pointer'>Historial (" + prev.length + ")</summary>";
-    for(var i=prev.length-1; i>=0; i--){
-      h += "<div class='cmp prow' data-i='" + i + "' style='cursor:pointer;gap:10px'><span style='white-space:nowrap'>" + fmt(prev[i].d) + "</span><span style='text-align:right'>" + esc(prevTxt(prev[i])) + " ✎</span></div>";
+  html += "<button class='btn' id='pnew' style='margin-top:10px'>" + (preventive.length ? "Registrar cambio" : "Añadir") + "</button>";
+  if(preventive.length){
+    html += "<details style='margin-top:10px'><summary class='sub' style='cursor:pointer'>Historial (" + preventive.length + ")</summary>";
+    for(var i=preventive.length-1; i>=0; i--){
+      html += "<div class='cmp prow' data-i='" + i + "' style='cursor:pointer;gap:10px'><span style='white-space:nowrap'>" + fmtDate(preventive[i].d) + "</span><span style='text-align:right'>" + escapeHtml(preventiveText(preventive[i])) + " ✎</span></div>";
     }
-    h += "</details>";
+    html += "</details>";
   }
-  $("prevcard").innerHTML = h;
-  $("pnew").onclick = function(){ openPrev(null); };
+  $("prevcard").innerHTML = html;
+  $("pnew").onclick = function(){ openPreventive(null); };
   var rows = $("prevcard").querySelectorAll(".prow");
   for(var k=0; k<rows.length; k++){
-    (function(el){ el.onclick = function(){ openPrev(+el.getAttribute("data-i")); }; })(rows[k]);
+    (function(el){ el.onclick = function(){ openPreventive(+el.getAttribute("data-i")); }; })(rows[k]);
   }
 }
 
-function openPrev(i){
-  pedit = i;
+function openPreventive(index){
+  preventiveEditIndex = index;
   disarm($("pdel"));
   disarm($("psave"));
-  var c = i != null ? prev[i] : prevAt(todayStr());
-  $("pd").value = i != null ? c.d : todayStr();
-  $("pm2").value = c ? c.meds.join("\n") : "";
-  $("pdel").style.display = i != null ? "block" : "none";
-  prevChips();
+  var change = index != null ? preventive[index] : preventiveAt(todayStr());
+  $("pd").value = index != null ? change.d : todayStr();
+  $("pm2").value = change ? change.meds.join("\n") : "";
+  $("pdel").style.display = index != null ? "block" : "none";
+  renderPreventiveChips();
   $("pov").classList.add("on");
   $("pov").querySelector(".mbody").scrollTop = 0;
 }
 
-function closePrev(){ $("pov").classList.remove("on"); }
+function closePreventive(){ $("pov").classList.remove("on"); }
 
-/* ---------- mapa ---------- */
-function sevOf(d){
-  var rank = {leve:1, moderada:2, migrana:3}, best = null;
-  data.forEach(function(e){
-    if(e.d !== d) return;
-    if(best === null || rank[e.sev] > rank[best]) best = e.sev;
-  });
-  return best;
+/* ---------- calendar ---------- */
+function cellHtml(day, today, focusKey){
+  var classes = "mc" + (day.slice(0,7) !== focusKey ? " dim" : "") + (day === today ? " today" : "");
+  var severity = severityOf(day);
+  var dayNum = +day.slice(8);
+  /* The 1st of a month carries its abbreviation so boundaries stay readable. */
+  var label = "<b" + (dayNum === 1 ? " class='m1'" : "") + ">" + dayNum + (dayNum === 1 ? " " + MONTH_SHORT[+day.slice(5,7)-1] : "") + "</b>";
+  if(!severity) return "<button class='" + classes + "' data-d='" + day + "'>" + label + "</button>";
+  var pips = doses(day).map(function(x){ return "<i class='pip" + (x.tri ? " t" : "") + "'></i>"; }).join("");
+  return "<button class='" + classes + " has' data-d='" + day + "' style='background:" + SEVERITY_COLOR[severity] + "'>" +
+         label + (pips ? "<span class='pips'>" + pips + "</span>" : "") + "</button>";
 }
 
-function cellHtml(d, today, ym){
-  var cls = "mc" + (d.slice(0,7) !== ym ? " dim" : "") + (d === today ? " today" : "");
-  var sev = sevOf(d);
-  var day = +d.slice(8);
-  var num = "<b" + (day === 1 ? " class='m1'" : "") + ">" + day + (day === 1 ? " " + MM[+d.slice(5,7)-1] : "") + "</b>";
-  if(!sev) return "<button class='" + cls + "' data-d='" + d + "'>" + num + "</button>";
-  var p = doses(d).map(function(x){ return "<i class='pip" + (x.tri ? " t" : "") + "'></i>"; }).join("");
-  return "<button class='" + cls + " has' data-d='" + d + "' style='background:" + SEVC[sev] + "'>" +
-         num + (p ? "<span class='pips'>" + p + "</span>" : "") + "</button>";
-}
-
-function renderMapa(){
+function renderCalendar(){
   var today = todayStr();
-  var ay = +anchor.slice(0, 4), am = +anchor.slice(5, 7);
-  var first = anchor + "-01";
-  var last = anchor + "-" + pad(daysInMonth(ay, am));
-  var base = addDaysStr(first, -dow(first));
-  var weeks = Math.round((diffDays(base, addDaysStr(last, 6 - dow(last))) + 1) / 7);
-  var gStart = addDaysStr(base, -7 * extraWeeks);
-  var ym = focusMonth(gStart, weeks);
-  view.y = +ym.slice(0, 4);
-  view.mo = +ym.slice(5, 7);
+  var anchorY = +anchorMonth.slice(0, 4), anchorM = +anchorMonth.slice(5, 7);
+  var weeks = weeksInMonth(anchorY, anchorM);
+  var start = gridStart(anchorY, anchorM, offsetWeeks);
+  var focusKey = focusMonth(start, weeks);
+  view.y = +focusKey.slice(0, 4);
+  view.mo = +focusKey.slice(5, 7);
 
-  var h = "<div class='mcnav'>" +
-          "<button id='wprev'>▲ semana anterior</button>" +
-          "<button id='wnext'" + (extraWeeks === 0 ? " disabled" : "") + ">▼ semana siguiente</button>" +
+  var html = "<div class='mcnav'>" +
+             "<button id='wprev'>▲ semana anterior</button>" +
+             "<button id='wnext'" + (offsetWeeks === 0 ? " disabled" : "") + ">▼ semana siguiente</button>" +
+             "</div>";
+  html += "<div class='mgrid'>";
+  WEEKDAYS.forEach(function(w){ html += "<span class='mhead'>" + w + "</span>"; });
+  for(var i = 0; i < weeks * 7; i++) html += cellHtml(addDays(start, i), today, focusKey);
+  html += "</div>";
+
+  html += "<div class='leg'>" +
+          "<span><i style='background:var(--leve)'></i>leve</span>" +
+          "<span><i style='background:var(--mod)'></i>moderada</span>" +
+          "<span><i style='background:var(--mig)'></i>migraña</span>" +
+          "<span><i class='r' style='background:var(--pip-ns);border:1px solid rgba(128,128,128,.5)'></i>AINE</span>" +
+          "<span><i class='r' style='background:var(--pip-tri)'></i>triptán</span>" +
           "</div>";
-  h += "<div class='mgrid'>";
-  WD.forEach(function(w){ h += "<span class='mhead'>" + w + "</span>"; });
-  for(var i = 0; i < weeks * 7; i++) h += cellHtml(addDaysStr(gStart, i), today, ym);
-  h += "</div>";
 
-  h += "<div class='leg'>" +
-       "<span><i style='background:var(--leve)'></i>leve</span>" +
-       "<span><i style='background:var(--mod)'></i>moderada</span>" +
-       "<span><i style='background:var(--mig)'></i>migraña</span>" +
-       "<span><i class='r' style='background:var(--pip-ns);border:1px solid rgba(128,128,128,.5)'></i>AINE</span>" +
-       "<span><i class='r' style='background:var(--pip-tri)'></i>triptán</span>" +
-       "</div>";
-
-  $("mapcard").innerHTML = h;
-  $("wprev").onclick = function(){ extraWeeks++; render(); };
-  $("wnext").onclick = function(){ if(extraWeeks > 0){ extraWeeks--; render(); } };
+  $("mapcard").innerHTML = html;
+  $("wprev").onclick = function(){ offsetWeeks++; render(); };
+  $("wnext").onclick = function(){ if(offsetWeeks > 0){ offsetWeeks--; render(); } };
 }
 
-function focusMonth(gStart, weeks){
-  var c = {};
-  for(var i = 0; i < weeks * 7; i++){
-    var k = addDaysStr(gStart, i).slice(0, 7);
-    c[k] = (c[k] || 0) + 1;
-  }
-  var best = null;
-  Object.keys(c).forEach(function(k){ if(best === null || c[k] > c[best]) best = k; });
-  return best;
-}
-
-/* ---------- vista de día ---------- */
-function renderDay(d){
-  var es = data.filter(function(e){ return e.d === d; });
-  var h = "";
-  if(!es.length){
-    h = "<div class='empty'>Sin registro para este día.</div>";
-    $("vbody").innerHTML = h;
+/* ---------- day view (read only) ---------- */
+function renderDayView(day){
+  var forDay = entries.filter(function(e){ return e.d === day; });
+  if(!forDay.length){
+    $("vbody").innerHTML = "<div class='empty'>Sin registro para este día.</div>";
     $("vedit").textContent = "Añadir entrada";
     return;
   }
-  var e = es[0];
-  h += "<div class='vsev'><span class='dot' style='background:" + SEVC[e.sev] + "'></span>" + SEVL[e.sev] + (e.t ? " · desde las " + esc(e.t) : "") + "</div>";
+  var entry = forDay[0];
+  var html = "<div class='vsev'><span class='dot' style='background:" + SEVERITY_COLOR[entry.sev] + "'></span>" +
+             SEVERITY_LABEL[entry.sev] + (entry.t ? " · desde las " + escapeHtml(entry.t) : "") + "</div>";
 
-  var ds = doses(d);
-  if(ds.length){
-    h += "<div class='vsec'><h3>Medicación</h3>";
-    ds.forEach(function(x){
-      h += "<div class='vdose'><span class='vh'>" + (x.h === "99:99" ? "—" : esc(x.h)) + "</span>" +
-           "<span class='vp" + (x.tri ? " t" : "") + "'></span>" +
-           "<span>" + esc(medLbl(x.n)) + "</span></div>";
+  var taken = doses(day);
+  if(taken.length){
+    html += "<div class='vsec'><h3>Medicación</h3>";
+    taken.forEach(function(x){
+      html += "<div class='vdose'><span class='vh'>" + (x.h === "99:99" ? "—" : escapeHtml(x.h)) + "</span>" +
+              "<span class='vp" + (x.tri ? " t" : "") + "'></span>" +
+              "<span>" + escapeHtml(medLabel(x.n)) + "</span></div>";
     });
-    h += "</div>";
+    html += "</div>";
   }
 
-  if(e.resp) h += "<div class='vsec'><h3>Respuesta</h3><div style='font-size:14px'>" + RESPL[e.resp] + "</div></div>";
+  if(entry.resp) html += "<div class='vsec'><h3>Respuesta</h3><div style='font-size:14px'>" + RESPONSE_LABEL[entry.resp] + "</div></div>";
 
-  if((e.sym||[]).length){
-    h += "<div class='vsec'><h3>Síntomas</h3><div>" +
-         e.sym.map(function(s){ return "<span class='tag sym'>" + esc(s) + "</span>"; }).join("") + "</div></div>";
+  if((entry.sym||[]).length){
+    html += "<div class='vsec'><h3>Síntomas</h3><div>" +
+            entry.sym.map(function(s){ return "<span class='tag sym'>" + escapeHtml(s) + "</span>"; }).join("") + "</div></div>";
   }
-  if((e.ctx||[]).length){
-    h += "<div class='vsec'><h3>Contexto</h3><div>" +
-         e.ctx.map(function(c){ return "<span class='tag ctx'>" + esc(c) + "</span>"; }).join("") + "</div></div>";
+  if((entry.ctx||[]).length){
+    html += "<div class='vsec'><h3>Contexto</h3><div>" +
+            entry.ctx.map(function(c){ return "<span class='tag ctx'>" + escapeHtml(c) + "</span>"; }).join("") + "</div></div>";
   }
-  if(e.nt) h += "<div class='vsec'><h3>Notas</h3><div class='vnt'>" + esc(e.nt) + "</div></div>";
+  if(entry.nt) html += "<div class='vsec'><h3>Notas</h3><div class='vnt'>" + escapeHtml(entry.nt) + "</div></div>";
 
-  var pv = prevAt(d);
-  if(pv) h += "<div class='vsec'><h3>Preventiva ese día</h3><div style='font-size:13px;color:var(--text2)'>" + esc(prevTxt(pv)) + "</div></div>";
+  var regimen = preventiveAt(day);
+  if(regimen) html += "<div class='vsec'><h3>Preventiva ese día</h3><div style='font-size:13px;color:var(--text2)'>" + escapeHtml(preventiveText(regimen)) + "</div></div>";
 
-  $("vbody").innerHTML = h;
+  $("vbody").innerHTML = html;
   $("vedit").textContent = "Editar";
 }
 
-function openDay(d){
-  vday = d;
-  $("vtitle").textContent = fmtLong(d);
-  renderDay(d);
+function openDayView(day){
+  viewedDay = day;
+  $("vtitle").textContent = fmtDateLong(day);
+  renderDayView(day);
   $("vov").classList.add("on");
   $("vbody").scrollTop = 0;
 }
 
-function closeDay(){ $("vov").classList.remove("on"); }
+function closeDayView(){ $("vov").classList.remove("on"); }
 
-/* ---------- render ---------- */
-function st(n, l, c){
-  return "<div class='stat'><div class='n'" + (c ? " style='color:"+c+"'" : "") + ">" + n + "</div><div class='l'>" + l + "</div></div>";
+/* ---------- card builders ---------- */
+function statCard(value, label, color){
+  return "<div class='stat'><div class='n'" + (color ? " style='color:"+color+"'" : "") + ">" + value + "</div><div class='l'>" + label + "</div></div>";
 }
 
-function cr(l, a, b){
-  var d = a - b, c = d>0 ? "up" : (d<0 ? "dn" : "fl"), ar = d>0 ? "▲" : (d<0 ? "▼" : "–");
-  return "<div class='cmp'><span>" + l + "</span><span><b>" + a + "</b> <span class='" + c + "'>" + ar + " " + Math.abs(d) + "</span></span></div>";
+/* Down is good here: fewer pain days, fewer doses. */
+function compareRow(label, current, previous){
+  var delta = current - previous;
+  var cls = delta>0 ? "up" : (delta<0 ? "dn" : "fl");
+  var arrow = delta>0 ? "▲" : (delta<0 ? "▼" : "–");
+  return "<div class='cmp'><span>" + label + "</span><span><b>" + current + "</b> <span class='" + cls + "'>" + arrow + " " + Math.abs(delta) + "</span></span></div>";
 }
 
-function rb(o){
-  var tot = o.remite + o.cede + o.persiste;
-  if(!tot) return "<div style='font-size:12px;color:var(--muted)'>Sin datos de respuesta.</div>";
-  function sg(v, c){ return v ? "<span style='width:" + Math.round(v/tot*100) + "%;background:" + c + "'></span>" : ""; }
-  return "<div class='bar' style='height:16px;display:flex'>" + sg(o.remite,"var(--accent)") + sg(o.cede,"var(--mod)") + sg(o.persiste,"var(--danger)") + "</div>" +
-         "<div style='font-size:10px;color:var(--muted);margin-top:3px'>remite " + o.remite + " · cede " + o.cede + " · persiste " + o.persiste + "</div>";
+function responseBar(counts){
+  var total = counts.remite + counts.cede + counts.persiste;
+  if(!total) return "<div style='font-size:12px;color:var(--muted)'>Sin datos de respuesta.</div>";
+  function segment(value, color){ return value ? "<span style='width:" + Math.round(value/total*100) + "%;background:" + color + "'></span>" : ""; }
+  return "<div class='bar' style='height:16px;display:flex'>" +
+         segment(counts.remite,"var(--accent)") + segment(counts.cede,"var(--mod)") + segment(counts.persiste,"var(--danger)") +
+         "</div><div style='font-size:10px;color:var(--muted);margin-top:3px'>remite " + counts.remite + " · cede " + counts.cede + " · persiste " + counts.persiste + "</div>";
 }
 
-function card(e){
-  var md = (e.meds||[]).map(function(m){
-    return "<span class='tag " + (isTri(m.n)?"tri":"ns") + "'>" + esc(medLbl(m.n)) + (m.c>1 ? " ×"+m.c : "") + (m.h ? " · "+esc(m.h) : "") + "</span>";
+function entryCard(entry){
+  var meds = (entry.meds||[]).map(function(m){
+    return "<span class='tag " + (isTriptan(m.n)?"tri":"ns") + "'>" + escapeHtml(medLabel(m.n)) + (m.c>1 ? " ×"+m.c : "") + (m.h ? " · "+escapeHtml(m.h) : "") + "</span>";
   }).join("");
-  var cx = (e.ctx||[]).map(function(c){ return "<span class='tag ctx'>" + esc(c) + "</span>"; }).join("");
-  var sy = (e.sym||[]).map(function(s){ return "<span class='tag sym'>" + esc(s) + "</span>"; }).join("");
-  return "<div class='entry' data-d='" + e.d + "'>" +
-           "<div class='eh'><span class='dot' style='background:" + SEVC[e.sev] + "'></span>" +
-           "<span class='ed'>" + fmt(e.d) + (e.t ? " · "+e.t : "") + "</span>" +
-           "<span class='em'>" + SEVL[e.sev] + "</span></div>" +
-           ((md||cx||sy) ? "<div class='tags'>" + md + cx + sy + "</div>" : "") +
-           (e.nt ? "<div class='nt'>" + esc(e.nt) + "</div>" : "") +
+  var context = (entry.ctx||[]).map(function(c){ return "<span class='tag ctx'>" + escapeHtml(c) + "</span>"; }).join("");
+  var symptoms = (entry.sym||[]).map(function(s){ return "<span class='tag sym'>" + escapeHtml(s) + "</span>"; }).join("");
+  return "<div class='entry' data-d='" + entry.d + "'>" +
+           "<div class='eh'><span class='dot' style='background:" + SEVERITY_COLOR[entry.sev] + "'></span>" +
+           "<span class='ed'>" + fmtDate(entry.d) + (entry.t ? " · "+entry.t : "") + "</span>" +
+           "<span class='em'>" + SEVERITY_LABEL[entry.sev] + "</span></div>" +
+           ((meds||context||symptoms) ? "<div class='tags'>" + meds + context + symptoms + "</div>" : "") +
+           (entry.nt ? "<div class='nt'>" + escapeHtml(entry.nt) + "</div>" : "") +
          "</div>";
 }
 
-function renderSafety(){
-  var mb = medByMonth(), ks = Object.keys(mb).sort().slice(-6), sr = "";
-  ks.forEach(function(k){
-    var n = mb[k].tri;
-    var pct = Math.min(100, Math.round(n/6*100));
-    var col = n>6 ? "var(--danger)" : (n>=5 ? "var(--warn)" : "var(--accent)");
-    sr += "<div class='srow'><span class='m'>" + MM[+k.slice(5)-1] + " " + k.slice(2,4) + "</span>" +
-          "<div class='bar' style='flex:1;margin-top:0'><span style='width:" + pct + "%;background:" + col + "'></span></div>" +
-          "<span class='c' style='color:" + col + "'>" + n + "/6</span></div>" +
-          "<div class='ssub'>" + Object.keys(mb[k].days).length + " días con dolor · " + mb[k].ns + " tomas de AINE</div>";
+function renderSafetyCard(){
+  var byMonth = medByMonth();
+  var months = Object.keys(byMonth).sort().slice(-MONTHS_SHOWN);
+  var rows = "";
+  months.forEach(function(key){
+    var count = byMonth[key].tri;
+    var pct = Math.min(100, Math.round(count/TRIPTAN_MONTH_LIMIT*100));
+    var color = count>TRIPTAN_MONTH_LIMIT ? "var(--danger)" : (count>=5 ? "var(--warn)" : "var(--accent)");
+    rows += "<div class='srow'><span class='m'>" + MONTH_SHORT[+key.slice(5)-1] + " " + key.slice(2,4) + "</span>" +
+            "<div class='bar' style='flex:1;margin-top:0'><span style='width:" + pct + "%;background:" + color + "'></span></div>" +
+            "<span class='c' style='color:" + color + "'>" + count + "/" + TRIPTAN_MONTH_LIMIT + "</span></div>" +
+            "<div class='ssub'>" + Object.keys(byMonth[key].days).length + " días con dolor · " + byMonth[key].ns + " tomas de AINE</div>";
   });
-  var over = triOver();
-  var sn = over.length ? "<div class='note d'>⚠ Más de 2 triptanes en 24 h: " + over.map(fmt).join(", ") + ".</div>" : "";
-  var ex = escal({f:"0000-01-01", t:"9999-12-31"});
-  var en = ex.triDays ? "<div class='note o'>En " + ex.esc + " de " + ex.triDays + " días con triptán tomaste antes un AINE.</div>" : "";
-  $("safety").innerHTML = "<h2>Medicación · triptán máx. 6/mes y 2/24 h</h2>" + sr + sn + en;
+  var flagged = triptanOverLimit();
+  var warning = flagged.length
+    ? "<div class='note d'>⚠ Más de " + TRIPTAN_DAY_LIMIT + " triptanes en 24 h: " + flagged.map(fmtDate).join(", ") + ".</div>"
+    : "";
+  var allTime = escalation({from:"0000-01-01", to:"9999-12-31"});
+  var escalationNote = allTime.triptanDays
+    ? "<div class='note o'>En " + allTime.escalated + " de " + allTime.triptanDays + " días con triptán tomaste antes un AINE.</div>"
+    : "";
+  $("safety").innerHTML = "<h2>Medicación · triptán máx. " + TRIPTAN_MONTH_LIMIT + "/mes y " + TRIPTAN_DAY_LIMIT + "/24 h</h2>" + rows + warning + escalationNote;
 }
 
+/* ---------- main render ---------- */
 function render(){
-  renderMapa();
-  var r = range(), m = metrics(r);
-  $("sub").textContent = r.label;
-  $("mlbl").textContent = monthLbl(view.y, view.mo);
+  /* The calendar runs first: it resolves `view` from the visible window, and
+     every card below reads `view` through currentRange(). */
+  renderCalendar();
 
-  renderSafety();
-  renderPrev();
+  var range = currentRange();
+  var current = metrics(range);
+  $("sub").textContent = range.label;
+  $("mlbl").textContent = monthLabel(view.y, view.mo);
+
+  renderSafetyCard();
+  renderPreventiveCard();
 
   $("stats").innerHTML =
-    st(m.pain, "días con dolor") +
-    st(m.med, "días con medic.", m.med >= 10 ? "var(--danger)" : "") +
-    st(m.tri, "triptanes") +
-    st(m.ns, "AINE");
+    statCard(current.pain, "días con dolor") +
+    statCard(current.med, "días con medic.", current.med >= 10 ? "var(--danger)" : "") +
+    statCard(current.tri, "triptanes") +
+    statCard(current.ns, "AINE");
 
-  var s = streaks(r);
+  var runs = streaks(range);
   $("streaks").innerHTML = "<h2>Rachas</h2>" +
-    "<div class='cmp'><span>Sin dolor (ahora)</span><b>" + s.curFree + "</b></div>" +
-    "<div class='cmp'><span>Mayor racha sin dolor</span><b>" + s.longFree + "</b></div>" +
-    "<div class='cmp'><span>Mayor racha con dolor</span><b>" + s.longPain + "</b></div>" +
-    "<div class='cmp'><span>Último día con dolor</span><b>" + (s.last ? fmt(s.last) : "—") + "</b></div>";
+    "<div class='cmp'><span>Sin dolor (ahora)</span><b>" + runs.currentFree + "</b></div>" +
+    "<div class='cmp'><span>Mayor racha sin dolor</span><b>" + runs.longestFree + "</b></div>" +
+    "<div class='cmp'><span>Mayor racha con dolor</span><b>" + runs.longestPain + "</b></div>" +
+    "<div class='cmp'><span>Último día con dolor</span><b>" + (runs.last ? fmtDate(runs.last) : "—") + "</b></div>";
 
-  var fq = {};
-  m.es.forEach(function(e){ (e.ctx||[]).forEach(function(c){ fq[c] = (fq[c]||0) + 1; }); });
-  var tr = Object.keys(fq).map(function(k){ return [k, fq[k]]; }).sort(function(a, b){ return b[1] - a[1]; }).slice(0, 6);
-  var mx = tr.length ? tr[0][1] : 1, th = "";
-  tr.forEach(function(p){
-    th += "<div class='trg'><span class='l'>" + esc(p[0]) + "</span>" +
-          "<div class='b'><span style='width:" + Math.round(p[1]/mx*100) + "%'></span></div>" +
-          "<b style='width:18px;text-align:right'>" + p[1] + "</b></div>";
+  var frequency = {};
+  current.rows.forEach(function(e){ (e.ctx||[]).forEach(function(c){ frequency[c] = (frequency[c]||0) + 1; }); });
+  var ranked = Object.keys(frequency).map(function(k){ return [k, frequency[k]]; })
+    .sort(function(a, b){ return b[1] - a[1]; }).slice(0, 6);
+  var max = ranked.length ? ranked[0][1] : 1;
+  var triggerRows = "";
+  ranked.forEach(function(pair){
+    triggerRows += "<div class='trg'><span class='l'>" + escapeHtml(pair[0]) + "</span>" +
+                   "<div class='b'><span style='width:" + Math.round(pair[1]/max*100) + "%'></span></div>" +
+                   "<b style='width:18px;text-align:right'>" + pair[1] + "</b></div>";
   });
-  $("triggers").innerHTML = "<h2>Desencadenantes</h2>" + (tr.length ? th : "<div class='empty'>Sin datos.</div>");
+  $("triggers").innerHTML = "<h2>Desencadenantes</h2>" + (ranked.length ? triggerRows : "<div class='empty'>Sin datos.</div>");
 
-  var py = view.mo === 1 ? view.y - 1 : view.y;
-  var pmo = view.mo === 1 ? 12 : view.mo - 1;
-  var pr = {f: ymStr(py, pmo) + "-01", t: ymStr(py, pmo) + "-" + pad(daysInMonth(py, pmo))};
-  var pmx = metrics(pr);
-  $("compare").innerHTML = "<h2>Comparado con " + monthLbl(py, pmo) + "</h2>" +
-    cr("Días con dolor", m.pain, pmx.pain) +
-    cr("Días con medic.", m.med, pmx.med) +
-    cr("Migrañas", m.mig, pmx.mig) +
-    cr("Triptanes", m.tri, pmx.tri) +
-    cr("AINE", m.ns, pmx.ns);
+  var prevY = view.mo === 1 ? view.y - 1 : view.y;
+  var prevM = view.mo === 1 ? 12 : view.mo - 1;
+  var previous = metrics(monthRange(prevY, prevM));
+  $("compare").innerHTML = "<h2>Comparado con " + monthLabel(prevY, prevM) + "</h2>" +
+    compareRow("Días con dolor", current.pain, previous.pain) +
+    compareRow("Días con medic.", current.med, previous.med) +
+    compareRow("Migrañas", current.mig, previous.mig) +
+    compareRow("Triptanes", current.tri, previous.tri) +
+    compareRow("AINE", current.ns, previous.ns);
 
-  var rc = {remite:0, cede:0, persiste:0};
-  m.es.forEach(function(e){ if(e.resp) rc[e.resp]++; });
-  $("response").innerHTML = "<h2>Respuesta a la medicación</h2>" + rb(rc);
+  var responses = {remite:0, cede:0, persiste:0};
+  current.rows.forEach(function(e){ if(e.resp) responses[e.resp]++; });
+  $("response").innerHTML = "<h2>Respuesta a la medicación</h2>" + responseBar(responses);
 
-  var es = m.es.slice().sort(function(a, b){ return b.d.localeCompare(a.d); });
-  var lh;
-  if(data.length === 0){
-    lh = "<div class='empty'>Aún no hay datos.<br><br><button class='btn p' id='oimp'>Importar mis datos (JSON)</button></div>";
+  var sorted = current.rows.slice().sort(function(a, b){ return b.d.localeCompare(a.d); });
+  var listHtml;
+  if(entries.length === 0){
+    listHtml = "<div class='empty'>Aún no hay datos.<br><br><button class='btn p' id='oimp'>Importar mis datos (JSON)</button></div>";
   } else {
-    lh = es.length ? es.map(card).join("") : "<div class='empty'>No hay entradas en este periodo.</div>";
+    listHtml = sorted.length ? sorted.map(entryCard).join("") : "<div class='empty'>No hay entradas en este periodo.</div>";
   }
-  $("list").innerHTML = lh;
+  $("list").innerHTML = listHtml;
 
-  var all = $("list").querySelectorAll(".entry");
-  for(var i=0; i<all.length; i++){
-    (function(el){ el.onclick = function(){ openDay(el.getAttribute("data-d")); }; })(all[i]);
+  var cards = $("list").querySelectorAll(".entry");
+  for(var i=0; i<cards.length; i++){
+    (function(el){ el.onclick = function(){ openDayView(el.getAttribute("data-d")); }; })(cards[i]);
   }
-  var oi = $("oimp");
-  if(oi) oi.onclick = function(){ $("file").click(); };
+  var importButton = $("oimp");
+  if(importButton) importButton.onclick = function(){ $("file").click(); };
 }
 
-/* ---------- chips editables ---------- */
-function saveList(g){ localStorage.setItem(G[g].key, JSON.stringify(G[g].list)); }
+/* ---------- editable tag chips ----------
+   Each chip cycles: first tap selects, second reveals rename/remove, third
+   deselects. `chipAction` holds which chip is currently expanded. */
 
-function swap(a, from, to){
-  var o = [];
-  a.forEach(function(c){ var v = c === from ? to : c; if(o.indexOf(v) < 0) o.push(v); });
-  return o;
+function replaceTag(list, from, to){
+  var out = [];
+  list.forEach(function(c){ var v = c === from ? to : c; if(out.indexOf(v) < 0) out.push(v); });
+  return out;
 }
 
-function setSel(g, v, on){
-  var i = ed[g].indexOf(v);
-  if(on && i < 0) ed[g].push(v);
-  if(!on && i >= 0) ed[g].splice(i, 1);
+function setTagSelected(group, value, selected){
+  var i = draft[group].indexOf(value);
+  if(selected && i < 0) draft[group].push(value);
+  if(!selected && i >= 0) draft[group].splice(i, 1);
 }
 
-function field(g, val){
-  return "<span class='chip edit'><input type='text' maxlength='30' autocomplete='off' enterkeyhint='done' aria-label='Nombre' placeholder='" + G[g].ph + "' value='" + esc(val) + "'>" +
+function tagInputHtml(group, value){
+  return "<span class='chip edit'><input type='text' maxlength='30' autocomplete='off' enterkeyhint='done' aria-label='Nombre' placeholder='" + TAGS[group].placeholder + "' value='" + escapeHtml(value) + "'>" +
          "<button type='button' data-a='ok' aria-label='Guardar nombre'>✓</button>" +
          "<button type='button' data-a='no' aria-label='Cancelar'>✕</button></span>";
 }
 
-function chips(g){
-  var list = G[g].list, sel = ed[g], a = act && act.g === g ? act : null;
-  var h = list.concat(sel.filter(function(c){ return list.indexOf(c) < 0; })).map(function(x){
-    var on = sel.indexOf(x) >= 0 ? " on" : "";
-    var me = a && a.v === x && list.indexOf(x) >= 0;
-    if(me && a.mode === "edit") return field(g, x);
-    if(me && a.mode === "del"){
-      return "<span class='chip act' data-v='" + esc(x) + "'>¿Quitar " + esc(x) + "?" +
+function renderTagGroup(group){
+  var list = TAGS[group].list, selected = draft[group];
+  var active = chipAction && chipAction.group === group ? chipAction : null;
+  /* Values stored on an entry but since removed from the vocabulary still show,
+     so editing an old entry never silently drops a tag. */
+  var html = list.concat(selected.filter(function(c){ return list.indexOf(c) < 0; })).map(function(value){
+    var on = selected.indexOf(value) >= 0 ? " on" : "";
+    var isActive = active && active.value === value && list.indexOf(value) >= 0;
+    if(isActive && active.mode === "edit") return tagInputHtml(group, value);
+    if(isActive && active.mode === "del"){
+      return "<span class='chip act' data-v='" + escapeHtml(value) + "'>¿Quitar " + escapeHtml(value) + "?" +
              "<button type='button' data-a='yes' aria-label='Sí, quitar' style='color:var(--danger)'>✓</button>" +
              "<button type='button' data-a='no' aria-label='No'>✕</button></span>";
     }
-    return "<span class='chip" + on + (me ? " act" : "") + "' data-v='" + esc(x) + "'>" + esc(x) +
-           (me ? "<button type='button' data-a='edit' aria-label='Renombrar'>✎</button><button type='button' data-a='del' aria-label='Quitar'>✕</button>" : "") +
+    return "<span class='chip" + on + (isActive ? " act" : "") + "' data-v='" + escapeHtml(value) + "'>" + escapeHtml(value) +
+           (isActive ? "<button type='button' data-a='edit' aria-label='Renombrar'>✎</button><button type='button' data-a='del' aria-label='Quitar'>✕</button>" : "") +
            "</span>";
   }).join("");
-  h += a && a.mode === "add" ? field(g, "") : "<span class='chip add' data-a='add' aria-label='Añadir'>＋</span>";
-  $(g).innerHTML = h;
-  var inp = $(g).querySelector("input");
-  if(inp){
-    inp.focus();
-    inp.onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); submit(g); } };
+  html += active && active.mode === "add" ? tagInputHtml(group, "") : "<span class='chip add' data-a='add' aria-label='Añadir'>＋</span>";
+  $(group).innerHTML = html;
+  var input = $(group).querySelector("input");
+  if(input){
+    input.focus();
+    input.onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); commitTagEdit(group); } };
   }
 }
 
-function drawChips(){ chips("sym"); chips("ctx"); }
+function renderTagGroups(){ renderTagGroup("sym"); renderTagGroup("ctx"); }
 
-function submit(g){
-  var inp = $(g).querySelector("input");
-  var v = inp.value.trim().replace(/\s+/g, " ");
-  var from = act.mode === "edit" ? act.v : null;
-  if(!v || v === from){ act = null; chips(g); return; }
-  var match = G[g].list.filter(function(c){ return c !== from && c.toLowerCase() === v.toLowerCase(); })[0];
+function commitTagEdit(group){
+  var input = $(group).querySelector("input");
+  var value = input.value.trim().replace(/\s+/g, " ");
+  var from = chipAction.mode === "edit" ? chipAction.value : null;
+  if(!value || value === from){ chipAction = null; renderTagGroup(group); return; }
+  /* Case-insensitive match against the rest of the vocabulary decides whether
+     this is a rename or a merge into an existing tag. */
+  var existing = TAGS[group].list.filter(function(c){ return c !== from && c.toLowerCase() === value.toLowerCase(); })[0];
   if(from === null){
-    if(!match){ G[g].list.push(v); saveList(g); match = v; }
-    setSel(g, match, true);
-    act = null;
-    chips(g);
+    if(!existing){ TAGS[group].list.push(value); saveTags(group); existing = value; }
+    setTagSelected(group, existing, true);
+    chipAction = null;
+    renderTagGroup(group);
     return;
   }
-  var go = function(){
-    var to = match || v;
-    G[g].list = swap(G[g].list, from, to);
-    ed[g] = swap(ed[g], from, to);
-    data.forEach(function(e){ if(e[g]) e[g] = swap(e[g], from, to); });
-    saveList(g);
-    save();
-    act = null;
-    chips(g);
+  var apply = function(){
+    var to = existing || value;
+    TAGS[group].list = replaceTag(TAGS[group].list, from, to);
+    draft[group] = replaceTag(draft[group], from, to);
+    entries.forEach(function(e){ if(e[group]) e[group] = replaceTag(e[group], from, to); });
+    saveTags(group);
+    saveEntries();
+    chipAction = null;
+    renderTagGroup(group);
     render();
   };
-  var ok = $(g).querySelector("[data-a=ok]");
-  if(match) twice(ok, "¿Unir?", go); else go();
+  var okButton = $(group).querySelector("[data-a=ok]");
+  if(existing) confirmTwice(okButton, "¿Unir?", apply); else apply();
 }
 
-function chipClick(g, e){
-  var b = e.target.closest("[data-a]");
-  var c = e.target.closest(".chip[data-v]");
-  var a = b && b.getAttribute("data-a");
-  if(a === "ok"){ submit(g); return; }
-  if(a === "no"){
-    act = null;
-  } else if(a === "add"){
-    act = {g:g, mode:"add"};
-  } else if(a === "edit" || a === "del"){
-    act.mode = a;
-  } else if(a === "yes"){
-    if(!(ed.idx != null && (data[ed.idx][g]||[]).indexOf(act.v) >= 0)) setSel(g, act.v, false);
-    G[g].list = G[g].list.filter(function(x){ return x !== act.v; });
-    saveList(g);
-    act = null;
-  } else if(c){
-    var v = c.getAttribute("data-v");
-    var mine = act && act.g === g && act.v === v;
-    if(mine && act.mode !== "menu") act = null;
-    else if(ed[g].indexOf(v) < 0){ setSel(g, v, true); act = null; }
-    else if(!mine && G[g].list.indexOf(v) >= 0) act = {g:g, v:v, mode:"menu"};
-    else { setSel(g, v, false); act = null; }
+function handleTagClick(group, event){
+  var actionEl = event.target.closest("[data-a]");
+  var chipEl = event.target.closest(".chip[data-v]");
+  var action = actionEl && actionEl.getAttribute("data-a");
+  if(action === "ok"){ commitTagEdit(group); return; }
+  if(action === "no"){
+    chipAction = null;
+  } else if(action === "add"){
+    chipAction = {group:group, mode:"add"};
+  } else if(action === "edit" || action === "del"){
+    chipAction.mode = action;
+  } else if(action === "yes"){
+    /* Removing a tag from the vocabulary keeps it on the entry being edited. */
+    if(!(draft.index != null && (entries[draft.index][group]||[]).indexOf(chipAction.value) >= 0)) setTagSelected(group, chipAction.value, false);
+    TAGS[group].list = TAGS[group].list.filter(function(x){ return x !== chipAction.value; });
+    saveTags(group);
+    chipAction = null;
+  } else if(chipEl){
+    var value = chipEl.getAttribute("data-v");
+    var isActive = chipAction && chipAction.group === group && chipAction.value === value;
+    if(isActive && chipAction.mode !== "menu") chipAction = null;
+    else if(draft[group].indexOf(value) < 0){ setTagSelected(group, value, true); chipAction = null; }
+    else if(!isActive && TAGS[group].list.indexOf(value) >= 0) chipAction = {group:group, value:value, mode:"menu"};
+    else { setTagSelected(group, value, false); chipAction = null; }
   } else {
     return;
   }
-  drawChips();
+  renderTagGroups();
 }
 
+/* Tapping away collapses an expanded chip, unless there is unsaved text in it. */
 document.addEventListener("click", function(e){
-  if(!act || e.target.closest("#sym .chip,#ctx .chip")) return;
-  var inp = $(act.g).querySelector("input");
-  if(inp){ var v = inp.value.trim(); if(v && v !== (act.v||"")) return; }
-  act = null;
-  drawChips();
+  if(!chipAction || e.target.closest("#sym .chip,#ctx .chip")) return;
+  var input = $(chipAction.group).querySelector("input");
+  if(input){ var value = input.value.trim(); if(value && value !== (chipAction.value||"")) return; }
+  chipAction = null;
+  renderTagGroups();
 }, true);
 
-/* ---------- modal de entrada ---------- */
-function sc(id, v){
-  var cs = $(id).querySelectorAll(".chip");
-  for(var i=0; i<cs.length; i++){
-    cs[i].className = "chip" + (id === "sev" ? " sc" : "") + (cs[i].getAttribute("data-v") === v ? " on" : "");
+/* ---------- entry form ---------- */
+function setChipSelection(containerId, value){
+  var chips = $(containerId).querySelectorAll(".chip");
+  for(var i=0; i<chips.length; i++){
+    chips[i].className = "chip" + (containerId === "sev" ? " sc" : "") + (chips[i].getAttribute("data-v") === value ? " on" : "");
   }
 }
 
-function rmeds(){
-  $("ml").innerHTML = ed.meds.map(function(m, k){
-    var l = esc(medLbl(m.n));
-    return "<div class='dose'><span>" + l + (m.c>1 ? " ×"+m.c : "") + "</span>" +
-           "<input type='time' value='" + esc(m.h||"") + "' data-k='" + k + "' aria-label='Hora de la toma de " + l + "'>" +
-           "<button type='button' data-x='" + k + "' aria-label='Quitar toma de " + l + "'>✕</button></div>";
+function renderDraftDoses(){
+  $("ml").innerHTML = draft.meds.map(function(m, i){
+    var label = escapeHtml(medLabel(m.n));
+    return "<div class='dose'><span>" + label + (m.c>1 ? " ×"+m.c : "") + "</span>" +
+           "<input type='time' value='" + escapeHtml(m.h||"") + "' data-k='" + i + "' aria-label='Hora de la toma de " + label + "'>" +
+           "<button type='button' data-x='" + i + "' aria-label='Quitar toma de " + label + "'>✕</button></div>";
   }).join("");
 }
 
-function openForm(i, preset){
-  act = null;
+function openForm(index, presetDate){
+  chipAction = null;
   disarm($("del"));
-  var e = i != null ? data[i] : null;
-  ed = {
-    idx: i,
-    sev: e ? e.sev : null,
-    sym: e ? (e.sym||[]).slice() : [],
-    ctx: e ? (e.ctx||[]).slice() : [],
-    meds: e ? JSON.parse(JSON.stringify(e.meds||[])) : [],
-    resp: e ? e.resp : null
+  var entry = index != null ? entries[index] : null;
+  draft = {
+    index: index,
+    sev: entry ? entry.sev : null,
+    sym: entry ? (entry.sym||[]).slice() : [],
+    ctx: entry ? (entry.ctx||[]).slice() : [],
+    meds: entry ? JSON.parse(JSON.stringify(entry.meds||[])) : [],
+    resp: entry ? entry.resp : null
   };
-  var d = e ? e.d : (preset || todayStr());
-  $("ftitle").textContent = e ? "Editar entrada" : "Nueva entrada";
-  $("fd").value = d;
-  $("ft").value = e ? (e.t||"") : (d === todayStr() ? hm() : "");
-  $("fn").value = e ? (e.nt||"") : "";
+  var date = entry ? entry.d : (presetDate || todayStr());
+  $("ftitle").textContent = entry ? "Editar entrada" : "Nueva entrada";
+  $("fd").value = date;
+  /* Only stamp the current time when logging today; backfilling leaves it blank. */
+  $("ft").value = entry ? (entry.t||"") : (date === todayStr() ? nowTime() : "");
+  $("fn").value = entry ? (entry.nt||"") : "";
   $("mwarn").style.display = "none";
-  sc("sev", ed.sev);
-  sc("resp", ed.resp);
-  drawChips();
-  rmeds();
-  $("del").style.display = e ? "block" : "none";
+  setChipSelection("sev", draft.sev);
+  setChipSelection("resp", draft.resp);
+  renderTagGroups();
+  renderDraftDoses();
+  $("del").style.display = entry ? "block" : "none";
   $("ov").classList.add("on");
   $("ov").querySelector(".mbody").scrollTop = 0;
 }
 
-function editDay(d){
-  var i = -1;
-  for(var k=0; k<data.length; k++){ if(data[k].d === d){ i = k; break; } }
-  openForm(i >= 0 ? i : null, d);
+function editDay(day){
+  var index = -1;
+  for(var i=0; i<entries.length; i++){ if(entries[i].d === day){ index = i; break; } }
+  openForm(index >= 0 ? index : null, day);
 }
 
 function closeForm(){ $("ov").classList.remove("on"); }
 
-/* ---------- eventos ---------- */
+/* ---------- events ---------- */
 $("mapcard").onclick = function(e){
-  var c = e.target.closest(".mc[data-d]");
-  if(c) openDay(c.getAttribute("data-d"));
+  var cell = e.target.closest(".mc[data-d]");
+  if(cell) openDayView(cell.getAttribute("data-d"));
 };
 
+/* Changing month re-pins the grid and clears any week offset. */
 $("pm").onclick = function(){
-  extraWeeks = 0;
+  offsetWeeks = 0;
   if(view.mo === 1){ view.mo = 12; view.y--; } else view.mo--;
-  anchor = ymStr(view.y, view.mo);
+  anchorMonth = ymStr(view.y, view.mo);
   render();
 };
 $("nm").onclick = function(){
-  extraWeeks = 0;
+  offsetWeeks = 0;
   if(view.mo === 12){ view.mo = 1; view.y++; } else view.mo++;
-  anchor = ymStr(view.y, view.mo);
+  anchorMonth = ymStr(view.y, view.mo);
   render();
 };
 
-$("vclose").onclick = closeDay;
-$("vcancel").onclick = closeDay;
-$("vedit").onclick = function(){ closeDay(); editDay(vday); };
+$("vclose").onclick = closeDayView;
+$("vedit").onclick = function(){ closeDayView(); editDay(viewedDay); };
 
-$("pcancel").onclick = closePrev;
-$("pclose").onclick = closePrev;
-$("pm2").oninput = prevChips;
+$("pcancel").onclick = closePreventive;
+$("pclose").onclick = closePreventive;
+$("pm2").oninput = renderPreventiveChips;
 
 $("pchips").onclick = function(e){
-  var k = e.target.getAttribute("data-k");
-  if(k == null) return;
-  var l = prevLines();
-  var n = l.filter(function(x){ return medKey(x) !== k; });
-  if(n.length === l.length) n.push(pastMeds()[k]);
-  $("pm2").value = n.join("\n");
-  prevChips();
+  var key = e.target.getAttribute("data-k");
+  if(key == null) return;
+  var lines = preventiveLines();
+  var next = lines.filter(function(x){ return medKey(x) !== key; });
+  if(next.length === lines.length) next.push(pastPreventiveMeds()[key]);
+  $("pm2").value = next.join("\n");
+  renderPreventiveChips();
 };
 
 $("psave").onclick = function(){
-  var d = $("pd").value;
-  if(!d){ alert("Elige la fecha."); return; }
+  var date = $("pd").value;
+  if(!date){ alert("Elige la fecha."); return; }
   var meds = $("pm2").value.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
-  var old = pedit != null ? prev[pedit] : null;
-  var clash = prev.filter(function(c){ return c.d === d && c !== old; })[0];
-  var go = function(){
-    prev = prev.filter(function(c){ return c !== old && c !== clash; });
-    prev.push({d:d, meds:meds});
-    savePrev();
-    closePrev();
+  var original = preventiveEditIndex != null ? preventive[preventiveEditIndex] : null;
+  var sameDay = preventive.filter(function(c){ return c.d === date && c !== original; })[0];
+  var apply = function(){
+    preventive = preventive.filter(function(c){ return c !== original && c !== sameDay; });
+    preventive.push({d:date, meds:meds});
+    savePreventive();
+    closePreventive();
     render();
   };
-  if(clash) twice(this, "¿Sustituir?", go); else go();
+  if(sameDay) confirmTwice(this, "¿Sustituir?", apply); else apply();
 };
 
 $("pdel").onclick = function(){
-  twice(this, "Toca otra vez para eliminar", function(){
-    prev.splice(pedit, 1);
-    savePrev();
-    closePrev();
+  confirmTwice(this, "Toca otra vez para eliminar", function(){
+    preventive.splice(preventiveEditIndex, 1);
+    savePreventive();
+    closePreventive();
     render();
   });
 };
@@ -1151,201 +992,215 @@ $("cancel").onclick = closeForm;
 $("fclose").onclick = closeForm;
 
 $("savebtn").onclick = function(){
-  if(!ed.sev){ alert("Elige la severidad."); return; }
-  var was = ed.idx != null ? data[ed.idx] : null;
-  var o = {
+  if(!draft.sev){ alert("Elige la severidad."); return; }
+  var entry = {
     d: $("fd").value,
     t: $("ft").value || null,
-    sev: ed.sev,
-    int: was && was.sev === ed.sev ? was.int : undefined,
-    sym: ed.sym,
-    ctx: ed.ctx,
-    meds: ed.meds,
-    resp: ed.resp,
+    sev: draft.sev,
+    sym: draft.sym,
+    ctx: draft.ctx,
+    meds: draft.meds,
+    resp: draft.resp,
     nt: $("fn").value
   };
-  if(ed.idx != null) data[ed.idx] = o; else data.push(o);
-  save();
+  if(draft.index != null) entries[draft.index] = entry; else entries.push(entry);
+  saveEntries();
   closeForm();
   render();
 };
 
 $("del").onclick = function(){
-  twice(this, "Toca otra vez para eliminar", function(){
-    data.splice(ed.idx, 1);
-    save();
+  confirmTwice(this, "Toca otra vez para eliminar", function(){
+    entries.splice(draft.index, 1);
+    saveEntries();
     closeForm();
     render();
   });
 };
 
 $("sev").onclick = function(e){
-  var v = e.target.getAttribute("data-v");
-  if(v){ ed.sev = v; sc("sev", v); }
+  var value = e.target.getAttribute("data-v");
+  if(value){ draft.sev = value; setChipSelection("sev", value); }
 };
 
 $("resp").onclick = function(e){
-  var v = e.target.getAttribute("data-v");
-  if(v){ ed.resp = ed.resp === v ? null : v; sc("resp", ed.resp); }
+  var value = e.target.getAttribute("data-v");
+  if(value){ draft.resp = draft.resp === value ? null : value; setChipSelection("resp", draft.resp); }
 };
 
-$("sym").onclick = function(e){ chipClick("sym", e); };
-$("ctx").onclick = function(e){ chipClick("ctx", e); };
+$("sym").onclick = function(e){ handleTagClick("sym", e); };
+$("ctx").onclick = function(e){ handleTagClick("ctx", e); };
 
+/* Adding a triptan is blocked when two already fall inside the same 24h window. */
 $("mchips").onclick = function(e){
-  var n = e.target.getAttribute("data-n");
-  if(!n) return;
-  var h = $("fd").value === todayStr() ? hm() : "12:00";
-  if(isTri(n) && triIn24($("fd").value + "T" + h + ":00") >= 2){
-    var w = $("mwarn");
-    w.textContent = "Ya hay 2 triptanes en las últimas 24 h. No se puede añadir otro.";
-    w.style.display = "block";
-    clearTimeout(w.t);
-    w.t = setTimeout(function(){ w.style.display = "none"; }, 6000);
+  var name = e.target.getAttribute("data-n");
+  if(!name) return;
+  var date = $("fd").value;
+  var time = date === todayStr() ? nowTime() : "12:00";
+  if(isTriptan(name) && triptansNear(date + "T" + time + ":00", entries, draft.index, draft.meds, date) >= TRIPTAN_DAY_LIMIT){
+    var warning = $("mwarn");
+    warning.textContent = "Ya hay " + TRIPTAN_DAY_LIMIT + " triptanes en las últimas 24 h. No se puede añadir otro.";
+    warning.style.display = "block";
+    clearTimeout(warning.hideTimer);
+    warning.hideTimer = setTimeout(function(){ warning.style.display = "none"; }, 6000);
     return;
   }
   $("mwarn").style.display = "none";
-  ed.meds.push({n:n, c:1, h: $("fd").value === todayStr() ? hm() : undefined});
-  rmeds();
+  draft.meds.push({n:name, c:1, h: date === todayStr() ? nowTime() : undefined});
+  renderDraftDoses();
 };
 
 $("ml").onchange = function(e){
-  var k = e.target.getAttribute("data-k");
-  if(k != null) ed.meds[+k].h = e.target.value || undefined;
+  var index = e.target.getAttribute("data-k");
+  if(index != null) draft.meds[+index].h = e.target.value || undefined;
 };
 
 $("ml").onclick = function(e){
-  var k = e.target.getAttribute("data-x");
-  if(k != null){ ed.meds.splice(+k, 1); rmeds(); }
+  var index = e.target.getAttribute("data-x");
+  if(index != null){ draft.meds.splice(+index, 1); renderDraftDoses(); }
 };
 
 $("theme").onclick = function(){
-  var h = document.documentElement;
-  var d = h.getAttribute("data-theme") === "dark";
-  h.setAttribute("data-theme", d ? "light" : "dark");
-  localStorage.setItem("migrana_theme", d ? "light" : "dark");
+  var root = document.documentElement;
+  var isDark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", isDark ? "light" : "dark");
+  localStorage.setItem(THEME_KEY, isDark ? "light" : "dark");
 };
-if(localStorage.getItem("migrana_theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
+if(localStorage.getItem(THEME_KEY) === "dark") document.documentElement.setAttribute("data-theme", "dark");
 
 $("mbtn").onclick = function(e){ e.stopPropagation(); $("menu").classList.toggle("on"); };
 document.addEventListener("click", function(){ $("menu").classList.remove("on"); });
 
-/* ---------- exportar / importar ---------- */
-function dl(name, txt, type){
-  var b = new Blob([txt], {type:type});
-  var u = URL.createObjectURL(b);
-  var a = document.createElement("a");
-  a.href = u;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(u);
+/* ---------- export / import ---------- */
+function download(filename, text, type){
+  var blob = new Blob([text], {type:type});
+  var url = URL.createObjectURL(blob);
+  var link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 $("mJson").onclick = function(){
-  dl("migranas.json", JSON.stringify({entradas:data, preventiva:prev, sintomas:G.sym.list, contexto:G.ctx.list}, null, 2), "application/json");
+  download("migranas.json", JSON.stringify({
+    entradas: entries,
+    preventiva: preventive,
+    sintomas: TAGS.sym.list,
+    contexto: TAGS.ctx.list
+  }, null, 2), "application/json");
 };
 
+/* BOM prefix so Excel reads the accents correctly. */
 $("mCsv").onclick = function(){
-  var h = ["fecha","hora","severidad","sintomas","contexto","medicacion","respuesta","notas","preventiva"];
-  var rows = data.slice().sort(function(a, b){ return a.d.localeCompare(b.d); }).map(function(e){
+  var header = ["fecha","hora","severidad","sintomas","contexto","medicacion","respuesta","notas","preventiva"];
+  var rows = entries.slice().sort(function(a, b){ return a.d.localeCompare(b.d); }).map(function(e){
     return [
       e.d,
       e.t || "",
-      SEVL[e.sev],
+      SEVERITY_LABEL[e.sev],
       (e.sym||[]).join("; "),
       (e.ctx||[]).join("; "),
       (e.meds||[]).map(function(m){ return m.n + (m.c>1 ? " x"+m.c : "") + (m.h ? " ("+m.h+")" : ""); }).join("; "),
       e.resp || "",
       (e.nt||"").replace(/\n/g, " "),
-      prevAt(e.d) ? prevTxt(prevAt(e.d)) : ""
-    ].map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(",");
+      preventiveAt(e.d) ? preventiveText(preventiveAt(e.d)) : ""
+    ].map(function(cell){ return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(",");
   });
-  dl("migranas.csv", "\ufeff" + h.join(",") + "\n" + rows.join("\n"), "text/csv");
+  download("migranas.csv", "\ufeff" + header.join(",") + "\n" + rows.join("\n"), "text/csv");
 };
 
 $("mResumen").onclick = function(){
-  var r = range(), m = metrics(r), s = streaks(r), ex = escal(r);
-  var over = triOver().filter(function(d){ return d >= r.f && d <= r.t; });
-  var rc = {remite:0, cede:0, persiste:0};
-  m.es.forEach(function(e){ if(e.resp) rc[e.resp]++; });
-  var fq = {};
-  m.es.forEach(function(e){ (e.ctx||[]).forEach(function(c){ fq[c] = (fq[c]||0) + 1; }); });
-  var tt = Object.keys(fq).map(function(k){ return [k, fq[k]]; })
+  var range = currentRange();
+  var current = metrics(range);
+  var runs = streaks(range);
+  var esc = escalation(range);
+  var flagged = triptanOverLimit().filter(function(d){ return d >= range.from && d <= range.to; });
+  var responses = {remite:0, cede:0, persiste:0};
+  current.rows.forEach(function(e){ if(e.resp) responses[e.resp]++; });
+  var frequency = {};
+  current.rows.forEach(function(e){ (e.ctx||[]).forEach(function(c){ frequency[c] = (frequency[c]||0) + 1; }); });
+  var topTriggers = Object.keys(frequency).map(function(k){ return [k, frequency[k]]; })
     .sort(function(a, b){ return b[1] - a[1]; })
     .slice(0, 4)
-    .map(function(p){ return p[0] + " (" + p[1] + ")"; })
+    .map(function(pair){ return pair[0] + " (" + pair[1] + ")"; })
     .join(", ") || "—";
-  var t = "RESUMEN DE MIGRAÑAS\n" +
-    "Periodo: " + r.label + " (" + r.f + " a " + r.t + ")\n\n" +
-    "Preventiva: " + (prevIn(r).map(function(c){ return "desde " + fmt(c.d) + ": " + prevTxt(c); }).join("; ") || "sin registrar") + "\n\n" +
-    "Días con dolor: " + m.pain + "\n" +
-    "Días con medicación: " + m.med + "\n" +
-    "Migrañas: " + m.mig + "\n" +
-    "Triptanes: " + m.tri + " (límite 6/mes)\n" +
-    "AINE: " + m.ns + "\n" +
-    ">2 triptanes/24h: " + (over.length ? over.join(", ") : "ninguno") + "\n" +
-    "Días con triptán precedido de AINE: " + ex.esc + " de " + ex.triDays + "\n\n" +
-    "Mayor racha sin dolor: " + s.longFree + " días\n" +
-    "Desencadenantes: " + tt + "\n" +
-    "Respuesta — remite " + rc.remite + ", cede " + rc.cede + ", persiste " + rc.persiste;
+  var report = "RESUMEN DE MIGRAÑAS\n" +
+    "Periodo: " + range.label + " (" + range.from + " a " + range.to + ")\n\n" +
+    "Preventiva: " + (preventiveIn(range).map(function(c){ return "desde " + fmtDate(c.d) + ": " + preventiveText(c); }).join("; ") || "sin registrar") + "\n\n" +
+    "Días con dolor: " + current.pain + "\n" +
+    "Días con medicación: " + current.med + "\n" +
+    "Migrañas: " + current.mig + "\n" +
+    "Triptanes: " + current.tri + " (límite " + TRIPTAN_MONTH_LIMIT + "/mes)\n" +
+    "AINE: " + current.ns + "\n" +
+    ">" + TRIPTAN_DAY_LIMIT + " triptanes/24h: " + (flagged.length ? flagged.join(", ") : "ninguno") + "\n" +
+    "Días con triptán precedido de AINE: " + esc.escalated + " de " + esc.triptanDays + "\n\n" +
+    "Mayor racha sin dolor: " + runs.longestFree + " días\n" +
+    "Desencadenantes: " + topTriggers + "\n" +
+    "Respuesta — remite " + responses.remite + ", cede " + responses.cede + ", persiste " + responses.persiste;
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(t).then(function(){ alert("Copiado.\n\n" + t); }, function(){ alert(t); });
+    navigator.clipboard.writeText(report).then(function(){ alert("Copiado.\n\n" + report); }, function(){ alert(report); });
   } else {
-    alert(t);
+    alert(report);
   }
 };
 
 $("mImp").onclick = function(){ $("file").click(); };
 
+/* Accepts both the current object format and the original bare array of entries. */
 $("file").onchange = function(e){
-  var f = e.target.files[0];
-  if(!f) return;
-  var rd = new FileReader();
-  rd.onload = function(){
+  var file = e.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
     try {
-      var j = JSON.parse(rd.result);
-      var d = j instanceof Array ? j : j.entradas;
-      var p = j instanceof Array ? [] : (j.preventiva || []);
-      if(!(d instanceof Array) || !(p instanceof Array)){ alert("Formato no válido."); return; }
-      var add = (data.length || prev.length) && !confirm("Ya hay " + data.length + " entradas.\nAceptar = reemplazar.\nCancelar = añadir.");
-      data = add ? data.concat(d) : d;
-      if(p.length){
-        var ds = p.map(function(c){ return c.d; });
-        prev = add ? prev.filter(function(c){ return ds.indexOf(c.d) < 0; }).concat(p) : p;
-        savePrev();
+      var parsed = JSON.parse(reader.result);
+      var incoming = parsed instanceof Array ? parsed : parsed.entradas;
+      var incomingPreventive = parsed instanceof Array ? [] : (parsed.preventiva || []);
+      if(!(incoming instanceof Array) || !(incomingPreventive instanceof Array)){ alert("Formato no válido."); return; }
+      var merge = (entries.length || preventive.length) && !confirm("Ya hay " + entries.length + " entradas.\nAceptar = reemplazar.\nCancelar = añadir.");
+      entries = merge ? entries.concat(incoming) : incoming;
+      if(incomingPreventive.length){
+        var incomingDates = incomingPreventive.map(function(c){ return c.d; });
+        preventive = merge
+          ? preventive.filter(function(c){ return incomingDates.indexOf(c.d) < 0; }).concat(incomingPreventive)
+          : incomingPreventive;
+        savePreventive();
       }
-      Object.keys(G).forEach(function(g){
-        var l = j[G[g].file];
-        if(l instanceof Array){
-          G[g].list = add ? G[g].list.concat(l.filter(function(c){ return G[g].list.indexOf(c) < 0; })) : l;
-          saveList(g);
+      Object.keys(TAGS).forEach(function(group){
+        var list = parsed[TAGS[group].exportKey];
+        if(list instanceof Array){
+          TAGS[group].list = merge
+            ? TAGS[group].list.concat(list.filter(function(c){ return TAGS[group].list.indexOf(c) < 0; }))
+            : list;
+          saveTags(group);
         }
       });
-      save();
+      saveEntries();
       render();
-      alert("Hecho. Total: " + data.length + ".");
-    } catch(x){
+      alert("Hecho. Total: " + entries.length + ".");
+    } catch(err){
       alert("Archivo no válido.");
     }
   };
-  rd.readAsText(f);
+  reader.readAsText(file);
   e.target.value = "";
 };
 
 $("mWipe").onclick = function(e){
   e.stopPropagation();
-  twice(this, "Toca otra vez para borrar todo", function(){
-    data = [];
-    prev = [];
-    Object.keys(G).forEach(function(g){ G[g].list = G[g].def.slice(); saveList(g); });
-    save();
-    savePrev();
+  confirmTwice(this, "Toca otra vez para borrar todo", function(){
+    entries = [];
+    preventive = [];
+    Object.keys(TAGS).forEach(function(group){ TAGS[group].list = TAGS[group].fallback.slice(); saveTags(group); });
+    saveEntries();
+    savePreventive();
     $("menu").classList.remove("on");
     render();
   });
 };
 
-/* ---------- arranque ---------- */
+/* ---------- start ---------- */
 render();
 if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");
 </script>

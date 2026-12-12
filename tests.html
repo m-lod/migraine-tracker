@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>calc.js tests</title>
+<style>
+body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#FAF7F2;color:#2D2A24;margin:0;padding:24px;line-height:1.6}
+h1{font-size:18px;margin:0 0 4px}
+.sum{font-size:14px;margin-bottom:18px;padding:10px 14px;border-radius:9px}
+.sum.ok{background:#DCEBED;color:#00545F}
+.sum.bad{background:#F6E0DB;color:#BC2E2E}
+.grp{font-weight:600;margin:16px 0 4px;font-size:13px;color:#655F53}
+.t{font-size:13px;padding:2px 0}
+.t.pass{color:#1F6B3B}
+.t.fail{color:#BC2E2E}
+.detail{color:#827B6D;padding-left:18px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>calc.js tests</h1>
+<div id="summary" class="sum"></div>
+<div id="out"></div>
+
+<script src="calc.js"></script>
+<script>
+/* Minimal assertion harness. No framework: this file is opened directly in a
+   browser and reports inline. */
+
+var passed = 0, failed = 0, html = "";
+
+function group(name){ html += "<div class='grp'>" + name + "</div>"; }
+
+function eq(name, got, want){
+  var ok = JSON.stringify(got) === JSON.stringify(want);
+  if(ok) passed++; else failed++;
+  html += "<div class='t " + (ok?"pass":"fail") + "'>" + (ok?"✓":"✗") + " " + name + "</div>";
+  if(!ok) html += "<div class='detail'>expected " + JSON.stringify(want) + ", got " + JSON.stringify(got) + "</div>";
+}
+
+function ok(name, cond){ eq(name, !!cond, true); }
+
+/* ---------- fixtures ---------- */
+
+/* A November shaped to exercise the interesting cases:
+   - 7th: triptan only
+   - 8th: pain, no medication
+   - 9th: NSAID at 09:00 then triptan at 18:00 (escalation)
+   - 10th: triptan 10:00 then NSAID 20:00 (NOT an escalation)
+   - 11th: two untimed doses (must not count as escalation)
+   - 20th: two triptans inside 24h, plus a late NSAID
+   - 21st: two triptans 3h apart on top of the 20th -> over the rolling limit */
+var FIX = [
+  {d:"2026-11-07", sev:"migrana", sym:[], ctx:["nublado"], meds:[{n:"almotriptán",c:1,h:"10:00"}], resp:"remite", nt:""},
+  {d:"2026-11-08", sev:"leve", sym:[], ctx:["nublado"], meds:[], resp:null, nt:""},
+  {d:"2026-11-09", sev:"migrana", sym:["mareo"], ctx:["regla"], meds:[{n:"ibuprofeno",c:1,h:"09:00"},{n:"almotriptán",c:1,h:"18:00"}], resp:"cede", nt:""},
+  {d:"2026-11-10", sev:"moderada", sym:[], ctx:["regla"], meds:[{n:"almotriptán",c:1,h:"10:00"},{n:"ibuprofeno",c:1,h:"20:00"}], resp:"persiste", nt:""},
+  {d:"2026-11-11", sev:"leve", sym:[], ctx:[], meds:[{n:"ibuprofeno",c:1},{n:"almotriptán",c:1}], resp:null, nt:""},
+  {d:"2026-11-20", sev:"migrana", sym:[], ctx:[], meds:[{n:"almotriptán",c:2,h:"06:00"},{n:"ibuprofeno",c:1,h:"22:00"}], resp:"cede", nt:""},
+  {d:"2026-11-21", sev:"migrana", sym:[], ctx:[], meds:[{n:"almotriptán",c:1,h:"03:00"}], resp:null, nt:""}
+];
+
+var NOV = monthRange(2026, 11);
+
+var PREV_FIX = [
+  {d:"2026-09-01", meds:["Topiramato 25mg"]},
+  {d:"2026-10-15", meds:["Topiramato 50mg"]},
+  {d:"2026-11-20", meds:[]}
+];
+
+/* ---------- date helpers ---------- */
+
+group("dates");
+eq("pad single digit", pad(3), "03");
+eq("pad two digits", pad(12), "12");
+eq("ymStr", ymStr(2026, 7), "2026-07");
+eq("daysInMonth february 2026", daysInMonth(2026, 2), 28);
+eq("daysInMonth february 2028 (leap)", daysInMonth(2028, 2), 29);
+eq("daysInMonth december", daysInMonth(2026, 12), 31);
+eq("diffDays same day", diffDays("2026-11-05","2026-11-05"), 0);
+eq("diffDays forward", diffDays("2026-11-01","2026-11-05"), 4);
+eq("diffDays across months", diffDays("2026-10-28","2026-11-02"), 5);
+eq("diffDays across years", diffDays("2026-12-30","2027-01-02"), 3);
+eq("diffDays negative", diffDays("2026-11-05","2026-11-01"), -4);
+eq("addDays forward", addDays("2026-11-01", 4), "2026-11-05");
+eq("addDays across month end", addDays("2026-10-31", 1), "2026-11-01");
+eq("addDays across year end", addDays("2026-12-30", 3), "2027-01-02");
+eq("addDays backwards", addDays("2026-11-02", -7), "2026-10-26");
+eq("addDays over DST change", addDays("2026-10-24", 3), "2026-10-27");
+eq("weekday monday is 0", weekday("2026-11-02"), 0);
+eq("weekday sunday is 6", weekday("2026-11-01"), 6);
+eq("fmtDate", fmtDate("2026-11-07"), "7 nov 2026");
+eq("fmtDateLong", fmtDateLong("2026-11-07"), "7 de noviembre de 2026");
+eq("monthLabel", monthLabel(2026, 11), "noviembre 2026");
+
+/* ---------- medication naming ---------- */
+
+group("medication naming");
+eq("isTriptan true", isTriptan("almotriptán"), true);
+eq("isTriptan false", isTriptan("ibuprofeno"), false);
+eq("medLabel espidifen accent", medLabel("espidifen"), "Espidifén");
+eq("medLabel capitalises", medLabel("ibuprofeno"), "Ibuprofeno");
+eq("medBaseName strips dose", medBaseName("Topiramato 50mg"), "Topiramato");
+eq("medBaseName leaves plain name", medBaseName("Topiramato"), "Topiramato");
+eq("medKey lowercases", medKey("Topiramato 50mg"), "topiramato");
+
+/* ---------- ranges ---------- */
+
+group("ranges");
+eq("monthRange november", monthRange(2026, 11).from + ".." + monthRange(2026, 11).to, "2026-11-01..2026-11-30");
+eq("monthRange february", monthRange(2026, 2).to, "2026-02-28");
+eq("inRange inside", inRange({d:"2026-11-15"}, NOV), true);
+eq("inRange on first day", inRange({d:"2026-11-01"}, NOV), true);
+eq("inRange on last day", inRange({d:"2026-11-30"}, NOV), true);
+eq("inRange outside", inRange({d:"2026-12-01"}, NOV), false);
+
+/* ---------- metrics ---------- */
+
+group("metrics");
+var m = metrics(NOV, FIX);
+eq("pain days", m.pain, 7);
+eq("medication days", m.med, 6);
+eq("migraines", m.mig, 4);
+eq("triptan doses", m.tri, 7);
+eq("nsaid doses", m.ns, 4);
+eq("rows returned", m.rows.length, 7);
+eq("empty dataset", metrics(NOV, []).pain, 0);
+eq("range with no matches", metrics(monthRange(2026, 1), FIX).pain, 0);
+
+/* ---------- streaks ---------- */
+
+group("streaks");
+var s = streaks(NOV, FIX);
+eq("longest pain run (7-11 nov)", s.longestPain, 5);
+eq("longest gap inside range (12-19 nov)", s.longestFree, 8);
+eq("last recorded day", s.last, "2026-11-21");
+eq("empty dataset longest pain", streaks(NOV, []).longestPain, 0);
+eq("empty dataset last is null", streaks(NOV, []).last, null);
+eq("single day run", streaks(NOV, [{d:"2026-11-05", sev:"leve", meds:[]}]).longestPain, 1);
+eq("single day has no gap", streaks(NOV, [{d:"2026-11-05", sev:"leve", meds:[]}]).longestFree, 0);
+
+/* ---------- severity ---------- */
+
+group("severity");
+eq("severityOf reads the day", severityOf("2026-11-08", FIX), "leve");
+eq("severityOf missing day", severityOf("2026-11-01", FIX), null);
+eq("severityOf takes the worst of duplicates", severityOf("2026-11-05", [
+  {d:"2026-11-05", sev:"leve", meds:[]},
+  {d:"2026-11-05", sev:"migrana", meds:[]}
+]), "migrana");
+
+/* ---------- doses ---------- */
+
+group("doses");
+eq("doses expand by count", doses("2026-11-20", FIX).length, 3);
+eq("doses sorted by time", doses("2026-11-09", FIX).map(function(x){ return x.h; }), ["09:00","18:00"]);
+eq("doses carry name", doses("2026-11-09", FIX)[0].n, "ibuprofeno");
+eq("untimed doses sort last", doses("2026-11-11", FIX).map(function(x){ return x.h; }), ["99:99","99:99"]);
+eq("day with no meds", doses("2026-11-08", FIX).length, 0);
+
+/* ---------- escalation ---------- */
+
+group("escalation");
+var esc = escalation(NOV, FIX);
+eq("triptan days counted", esc.triptanDays, 6);
+eq("escalations counted (only 9 nov)", esc.escalated, 1);
+eq("nsaid after triptan is not escalation", escalation(monthRange(2026,11), [FIX[3]]).escalated, 0);
+eq("two untimed doses are not escalation", escalation(monthRange(2026,11), [FIX[4]]).escalated, 0);
+eq("no triptans means no triptan days", escalation(monthRange(2026,11), [FIX[1]]).triptanDays, 0);
+
+/* ---------- monthly medication ---------- */
+
+group("medByMonth");
+var byMonth = medByMonth(FIX);
+eq("single month key", Object.keys(byMonth), ["2026-11"]);
+eq("triptans in november", byMonth["2026-11"].tri, 7);
+eq("nsaids in november", byMonth["2026-11"].ns, 4);
+eq("pain days in november", Object.keys(byMonth["2026-11"].days).length, 7);
+eq("splits across months", Object.keys(medByMonth([
+  {d:"2026-10-31", sev:"leve", meds:[{n:"ibuprofeno",c:1}]},
+  {d:"2026-11-01", sev:"leve", meds:[{n:"ibuprofeno",c:1}]}
+])).sort(), ["2026-10","2026-11"]);
+
+/* ---------- triptan limits ---------- */
+
+group("triptan limits");
+/* 20 nov 06:00 carries two doses; 21 nov 03:00 adds a third inside 24h. */
+eq("rolling window flags the 20th", triptanOverLimit(FIX), ["2026-11-20"]);
+eq("two in 24h is within limit", triptanOverLimit([
+  {d:"2026-11-07", sev:"migrana", meds:[{n:"almotriptán",c:2,h:"08:00"}]}
+]), []);
+eq("same count but 25h apart is fine", triptanOverLimit([
+  {d:"2026-11-07", sev:"migrana", meds:[{n:"almotriptán",c:2,h:"08:00"}]},
+  {d:"2026-11-08", sev:"migrana", meds:[{n:"almotriptán",c:1,h:"09:30"}]}
+]), []);
+eq("nsaids never flagged", triptanOverLimit([
+  {d:"2026-11-07", sev:"leve", meds:[{n:"ibuprofeno",c:5,h:"08:00"}]}
+]), []);
+
+group("triptansNear");
+eq("counts doses within 24h", triptansNear("2026-11-07T12:00:00", FIX, null, [], "2026-11-07"), 1);
+eq("ignores doses outside 24h", triptansNear("2026-11-15T12:00:00", FIX, null, [], "2026-11-15"), 0);
+eq("skipIndex excludes the edited entry", triptansNear("2026-11-07T12:00:00", FIX, 0, [], "2026-11-07"), 0);
+eq("staged doses count", triptansNear("2026-11-15T12:00:00", FIX, null, [{n:"almotriptán",c:1,h:"13:00"}], "2026-11-15"), 1);
+eq("staged nsaids do not count", triptansNear("2026-11-15T12:00:00", FIX, null, [{n:"ibuprofeno",c:3,h:"13:00"}], "2026-11-15"), 0);
+
+/* ---------- preventive ---------- */
+
+group("preventive");
+eq("regimen before any change", preventiveAt("2026-08-01", PREV_FIX), null);
+eq("regimen on the change day", preventiveAt("2026-09-01", PREV_FIX).meds, ["Topiramato 25mg"]);
+eq("regimen between changes", preventiveAt("2026-10-01", PREV_FIX).meds, ["Topiramato 25mg"]);
+eq("regimen after second change", preventiveAt("2026-11-01", PREV_FIX).meds, ["Topiramato 50mg"]);
+eq("stopping is recorded as empty", preventiveAt("2026-12-01", PREV_FIX).meds, []);
+eq("text for no record", preventiveText(null), "sin registrar");
+eq("text for stopped", preventiveText({d:"x", meds:[]}), "ninguna");
+eq("text joins meds", preventiveText({d:"x", meds:["A","B"]}), "A, B");
+eq("preventiveIn includes carry-over", preventiveIn(NOV, PREV_FIX).length, 2);
+eq("preventiveIn with nothing yet", preventiveIn(monthRange(2026,8), PREV_FIX).length, 0);
+
+/* ---------- calendar grid ---------- */
+
+group("calendar grid");
+/* 1 Nov 2026 is a Sunday, so a Monday-start November needs six rows. */
+eq("november 2026 needs 6 weeks", weeksInMonth(2026, 11), 6);
+eq("grid starts on the monday before", gridStart(2026, 11, 0), "2026-10-26");
+eq("grid offset pulls back a week", gridStart(2026, 11, 1), "2026-10-19");
+eq("focus stays on november at offset 0", focusMonth(gridStart(2026,11,0), 6), "2026-11");
+eq("focus flips to october at offset 3", focusMonth(gridStart(2026,11,3), 6), "2026-10");
+/* December 2026 starts on a Tuesday and fits in five rows. */
+eq("december 2026 needs 5 weeks", weeksInMonth(2026, 12), 5);
+eq("focus stays on december at offset 0", focusMonth(gridStart(2026,12,0), 5), "2026-12");
+
+/* ---------- report ---------- */
+
+document.getElementById("out").innerHTML = html;
+var sum = document.getElementById("summary");
+sum.className = "sum " + (failed ? "bad" : "ok");
+sum.textContent = failed
+  ? failed + " failing, " + passed + " passing"
+  : "all " + passed + " tests passing";
+</script>
+</body>
+</html>
