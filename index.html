@@ -128,7 +128,6 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);backg
     <button id="expJson">Exportar JSON (copia de seguridad)</button>
     <button id="expCsv">Exportar CSV (para el médico)</button>
     <button id="impJson">Importar JSON…</button>
-    <button id="resetSeed">Restaurar datos de ejemplo</button>
     <button id="wipe" style="color:var(--danger)">Borrar todo</button>
   </div>
 
@@ -248,7 +247,7 @@ const TRIPTAN_MONTH_LIMIT=6, TRIPTAN_24H_LIMIT=2;
 const SEED=[];
 
 let data=load();
-let view={mode:"mes",ym:"2026-12"};
+let view={mode:"mes",ym:currentYm()};
 let edit={idx:null, sev:null, sym:[], ctx:[], meds:[], resp:null};
 
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return clone(SEED);}
@@ -258,6 +257,7 @@ function isTriptan(n){return TRIPTANS.includes(n);}
 function toDate(s){return new Date(s+"T00:00:00");}
 function fmtLong(s){const d=toDate(s);return d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();}
 function ymOf(s){return s.slice(0,7);}
+function currentYm(){return new Date().toISOString().slice(0,7);}
 function monthLabel(ym){const[y,m]=ym.split("-");return MONTHS_L[+m-1]+" "+y;}
 function daysBetween(a,b){return Math.round((toDate(b)-toDate(a))/864e5);}
 function addDays(s,n){const d=toDate(s);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
@@ -288,7 +288,6 @@ function streaks(r){
     if(pain.has(d)){cp++;cf=0;longPain=Math.max(longPain,cp);}
     else{cf++;cp=0;longFree=Math.max(longFree,cf);}
   }
-  // current streak relative to today across all data
   const allPain=new Set(data.map(e=>e.d));
   const last=[...allPain].sort().pop();
   let curFree=last?daysBetween(last,todayStr()):0;
@@ -299,7 +298,6 @@ function streaks(r){
 function triptanSafety(){
   const byMonth={};
   data.forEach(e=>{(e.meds||[]).forEach(m=>{if(isTriptan(m.n)){const k=ymOf(e.d);byMonth[k]=(byMonth[k]||0)+m.c;}});});
-  // 24h rolling check
   const doses=[];
   data.forEach(e=>{(e.meds||[]).forEach(m=>{if(isTriptan(m.n)){for(let i=0;i<m.c;i++){const ts=new Date(e.d+"T"+(m.h||"12:00")+":00").getTime();doses.push({ts,d:e.d});}}});});
   doses.sort((a,b)=>a.ts-b.ts);
@@ -321,7 +319,6 @@ function render(){
     stat(m.mig,"migrañas")+
     stat(m.triptans,"triptanes");
 
-  // safety
   const sf=triptanSafety();
   const months=Object.keys(sf.byMonth).sort();
   let sfRows=months.map(k=>{
@@ -330,12 +327,11 @@ function render(){
     return `<div class="row"><span class="m">${MONTHS[+k.split("-")[1]-1]} ${k.split("-")[0].slice(2)}</span><div class="bar" style="flex:1"><span style="width:${pct}%;background:${col}"></span></div><span class="cnt" style="color:${col}">${n}/6</span></div>`;
   }).join("");
   let sfNote;
-  const thisM=sf.byMonth[todayStr().slice(0,7)]||0;
   if(sf.over.length)sfNote=`<div class="note danger">⚠ Más de ${TRIPTAN_24H_LIMIT} triptanes en 24 h: ${sf.over.map(fmtLong).join(", ")}.</div>`;
-  else sfNote=`<div class="note ok">✓ Nunca más de ${TRIPTAN_24H_LIMIT} triptanes en 24 h.</div>`;
+  else if(months.length)sfNote=`<div class="note ok">✓ Nunca más de ${TRIPTAN_24H_LIMIT} triptanes en 24 h.</div>`;
+  else sfNote=`<div class="note ok">Sin triptanes registrados todavía.</div>`;
   document.getElementById("safety").innerHTML=`<h2>Triptanes · límite 6/mes, 2/24 h</h2>${sfRows}${sfNote}`;
 
-  // streaks
   const st=streaks(r);
   document.getElementById("streaks").innerHTML=`<h2>Rachas</h2>
     <div class="cmp"><span>Días seguidos sin dolor (ahora)</span><b>${st.curFree}</b></div>
@@ -343,7 +339,6 @@ function render(){
     <div class="cmp"><span>Racha más larga con dolor</span><b>${st.longPain}</b></div>
     <div class="cmp"><span>Último día con dolor</span><b>${st.last?fmtLong(st.last):"—"}</b></div>`;
 
-  // triggers
   const freq={};
   m.es.forEach(e=>(e.ctx||[]).forEach(c=>freq[c]=(freq[c]||0)+1));
   const tr=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -351,7 +346,6 @@ function render(){
   document.getElementById("triggers").innerHTML=`<h2>Desencadenantes frecuentes</h2>`+
     (tr.length?tr.map(([k,v])=>`<div class="trg"><span class="tl">${k}</span><div class="tb"><span style="width:${Math.round(v/max*100)}%"></span></div><b style="width:18px;text-align:right">${v}</b></div>`).join(""):`<div class="empty">Sin datos de contexto en este periodo.</div>`);
 
-  // comparison (month mode only)
   const cmpEl=document.getElementById("compare");
   if(view.mode==="mes"){
     const[y,mo]=view.ym.split("-");const prevYm=new Date(y,mo-2,1).toISOString().slice(0,7);
@@ -365,12 +359,10 @@ function render(){
       cmpRow("Triptanes",m.triptans,pm.triptans);
   }else cmpEl.style.display="none";
 
-  // response breakdown
   const rc={tri:{remite:0,cede:0,persiste:0},ns:{remite:0,cede:0,persiste:0}};
   m.es.forEach(e=>{if(!e.resp)return;const hasTri=(e.meds||[]).some(x=>isTriptan(x.n));const hasNs=(e.meds||[]).some(x=>!isTriptan(x.n));if(hasTri)rc.tri[e.resp]++;if(hasNs)rc.ns[e.resp]++;});
   document.getElementById("response").innerHTML=`<h2>Respuesta a la medicación</h2>`+respBar("Triptán",rc.tri)+respBar("AINE (ibupr./espid.)",rc.ns);
 
-  // list
   const list=entriesIn(r);
   let listHtml;
   if(data.length===0){
@@ -399,7 +391,6 @@ function entryCard(e){
 }
 function esc(s){return(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
 
-// ---- form ----
 function buildChips(id,arr,sel){document.getElementById(id).innerHTML=arr.map(x=>`<span class="chip ${sel.includes(x)?'on':''}" data-v="${x}">${x}</span>`).join("");}
 function openForm(i){
   const e=i!=null?data[i]:null;
@@ -426,7 +417,6 @@ function saveEntry(){
   save();closeForm();render();
 }
 
-// ---- events ----
 document.getElementById("modeSeg").onclick=e=>{if(e.target.dataset.mode){view.mode=e.target.dataset.mode;document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b===e.target));render();}};
 document.getElementById("prevM").onclick=()=>{const[y,m]=view.ym.split("-");view.ym=new Date(y,m-2,1).toISOString().slice(0,7);render();};
 document.getElementById("nextM").onclick=()=>{const[y,m]=view.ym.split("-");view.ym=new Date(y,m,1).toISOString().slice(0,7);render();};
@@ -436,7 +426,6 @@ document.getElementById("cancelBtn").onclick=closeForm;
 document.getElementById("saveBtn").onclick=saveEntry;
 document.getElementById("delBtn").onclick=()=>{if(confirm("¿Eliminar esta entrada?")){data.splice(edit.idx,1);save();closeForm();render();}};
 document.getElementById("fInt").oninput=e=>{document.getElementById("intOut").textContent=e.target.value;
-  // auto-pick bucket from intensity if none chosen
   if(!edit.sev){const v=+e.target.value;edit.sev=v<=3?"leve":v<=6?"moderada":"migrana";document.querySelectorAll("#sevChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.v===edit.sev));}};
 document.getElementById("sevChips").onclick=e=>{if(e.target.dataset.v){edit.sev=e.target.dataset.v;document.querySelectorAll("#sevChips .chip").forEach(c=>c.classList.toggle("on",c===e.target));
   const base={leve:3,moderada:5,migrana:7}[edit.sev];document.getElementById("fInt").value=base;document.getElementById("intOut").textContent=base;}};
@@ -461,7 +450,6 @@ document.getElementById("expCsv").onclick=()=>{
 };
 document.getElementById("impJson").onclick=()=>document.getElementById("fileInput").click();
 document.getElementById("fileInput").onchange=e=>{const f=e.target.files[0];if(!f){return;}const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d)){alert("El archivo no tiene el formato esperado.");return;}if(data.length&&!confirm("Ya hay "+data.length+" entradas.\n\nAceptar = reemplazarlas por las "+d.length+" importadas.\nCancelar = añadirlas sin borrar las actuales.")){data=data.concat(d);}else{data=d;}save();render();alert("Hecho. Total: "+data.length+" entradas.");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
-document.getElementById("resetSeed").onclick=()=>{if(confirm("Restaurar los datos de ejemplo (se perderán los cambios)?")){data=clone(SEED);save();render();}};
 document.getElementById("wipe").onclick=()=>{if(confirm("¿Borrar TODAS las entradas?")){data=[];save();render();}};
 
 render();
