@@ -1,3 +1,4 @@
+// @ts-check
 /* Pure calculations for the migraine diary.
    Every function takes an optional dataset; when omitted it falls back to the
    `entries` / `preventive` globals declared in index.html. Keeping them

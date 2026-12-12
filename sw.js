@@ -2,7 +2,7 @@ var CACHE = "migranas";
 
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
-    return c.addAll(["./","./index.html","./calc.js","./manifest.json","./icon-192.png","./icon-512.png"]);
+    return c.addAll(["./","./index.html","./calc.js","./app.js","./manifest.json","./icon-192.png","./icon-512.png"]);
   }));
   self.skipWaiting();
 });

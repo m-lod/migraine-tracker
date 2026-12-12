@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "target": "ES2017",
+    "lib": ["ES2017", "DOM"],
+    "noEmit": true
+  },
+  "include": ["calc.js", "app.js"]
+}
