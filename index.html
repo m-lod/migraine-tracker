@@ -245,38 +245,7 @@ const MONTHS=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov",
 const MONTHS_L=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 const TRIPTAN_MONTH_LIMIT=6, TRIPTAN_24H_LIMIT=2;
 
-const SEED=[
- {d:"2026-08-27",t:"09:00",sev:"moderada",int:5,sym:[],ctx:["nublado","lluvia","viento"],meds:[{n:"espidifen",c:1}],resp:"cede",nt:"Responde a espidifén al 90%."},
- {d:"2026-08-28",sev:"leve",int:3,sym:[],ctx:["soleado"],meds:[{n:"espidifen",c:1}],resp:"cede",nt:"Desde la tarde anterior. Responde al 90%."},
- {d:"2026-08-29",sev:"leve",int:3,sym:["cansancio"],ctx:["soleado","dormir mucho"],meds:[{n:"espidifen",c:2}],resp:"cede",nt:"Aparece por la tarde. ¿Sol? ¿Dormir mucho? Responde al 70%. Segundo espidifén por la noche."},
- {d:"2026-08-30",sev:"migrana",int:7,sym:[],ctx:["soleado"],meds:[{n:"almotriptán",c:1}],resp:"remite",nt:"Amanezco con dolor que evoluciona a migraña. Cede a las dos horas."},
- {d:"2026-09-12",sev:"migrana",int:7,sym:["bruma mental","cansancio"],ctx:["soleado","anillo fuera"],meds:[{n:"almotriptán",c:1,h:"17:00"},{n:"ibuprofeno",c:1,h:"22:00"}],resp:"cede",nt:"Lugo. Toca quitar el anillo. Migraña a mediodía. Cede pero no remite."},
- {d:"2026-09-13",sev:"leve",int:3,sym:[],ctx:["soleado"],meds:[{n:"ibuprofeno",c:1}],resp:"cede",nt:"Lugo. Cede pero no remite."},
- {d:"2026-09-14",sev:"moderada",int:4,sym:[],ctx:["dormir poco","viaje","carga física","regla"],meds:[{n:"ibuprofeno",c:1}],resp:"cede",nt:"Duermo 3h. Viaje 6h sin moverme. Cargo peso. Vuelta a Madrid. Siesta 3h. Regla por la noche."},
- {d:"2026-09-15",t:"03:00",sev:"migrana",int:8,sym:[],ctx:[],meds:[{n:"almotriptán",c:1,h:"03:00"},{n:"almotriptán",c:1,h:"07:00"},{n:"ibuprofeno",c:1,h:"10:00"},{n:"ibuprofeno",c:1,h:"22:00"}],resp:"cede",nt:"Migraña fuerte desde las 3am. Cede pero no remite."},
- {d:"2026-09-16",sev:"leve",int:3,sym:[],ctx:["lluvia"],meds:[{n:"ibuprofeno",c:1,h:"09:00"}],resp:null,nt:"Llueve por la tarde. Ibuprofeno con el desayuno."},
- {d:"2026-09-17",sev:"leve",int:3,sym:["cuello"],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"19:00"}],resp:"remite",nt:"Dolor de cabeza y cuello. Remite pero el cuello persiste."},
- {d:"2026-09-18",sev:"leve",int:2,sym:["cuello"],ctx:[],meds:[],resp:null,nt:"Dolor de cabeza y cuello pero aguanto."},
- {d:"2026-09-19",sev:"leve",int:3,sym:["cuello"],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"16:00"}],resp:null,nt:"Intento aguantar pero a las 16 tomo ibuprofeno."},
- {d:"2026-10-05",t:"03:00",sev:"moderada",int:4,sym:[],ctx:["tormenta","mosquitos","dormir poco"],meds:[{n:"ibuprofeno",c:1,h:"03:00"},{n:"ibuprofeno",c:1,h:"18:00"}],resp:"persiste",nt:"Despierto por mosquitos a las 3am. Día de tormenta. No se pasa, mengua."},
- {d:"2026-10-06",sev:"moderada",int:5,sym:["entumecimiento"],ctx:["lluvia","nublado","tormenta"],meds:[{n:"almotriptán",c:1,h:"22:00"}],resp:null,nt:"Lluvioso y tronando. Amanezco con entumecimiento que evoluciona de noche."},
- {d:"2026-10-12",sev:"moderada",int:5,sym:[],ctx:["regla"],meds:[{n:"ibuprofeno",c:2},{n:"almotriptán",c:1,h:"00:00"}],resp:null,nt:"Día que baja la regla."},
- {d:"2026-10-13",sev:"leve",int:3,sym:[],ctx:["regla"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Primer día de regla."},
- {d:"2026-10-15",sev:"leve",int:2,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"21:00"}],resp:null,nt:"Ibuprofeno para cenar."},
- {d:"2026-10-18",sev:"leve",int:2,sym:[],ctx:["lluvia"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Día de lluvia."},
- {d:"2026-10-21",sev:"leve",int:2,sym:[],ctx:["estrés"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Estrés."},
- {d:"2026-10-27",sev:"leve",int:2,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:""},
- {d:"2026-10-28",sev:"moderada",int:6,sym:[],ctx:["spotting","PMS","dormir poco"],meds:[{n:"almotriptán",c:1,h:"14:00"},{n:"almotriptán",c:1,h:"17:30"}],resp:null,nt:"Cefalea desde la mañana, va a más. Rara con el ciclo, dormí 7h."},
- {d:"2026-11-06",sev:"leve",int:3,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Cefalea por la tarde."},
- {d:"2026-11-07",sev:"migrana",int:7,sym:[],ctx:[],meds:[{n:"almotriptán",c:1}],resp:null,nt:"Migraña."},
- {d:"2026-11-09",sev:"migrana",int:7,sym:[],ctx:[],meds:[{n:"almotriptán",c:1}],resp:null,nt:"Migraña."},
- {d:"2026-11-11",sev:"leve",int:3,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Cefalea por la tarde."},
- {d:"2026-11-15",sev:"migrana",int:7,sym:["mareo"],ctx:["nublado"],meds:[{n:"ibuprofeno",c:1},{n:"almotriptán",c:1,h:"18:30"}],resp:"remite",nt:"Aguanto hasta ibuprofeno por la tarde. Evoluciona a migraña con mareo. Almotriptán hace efecto a las 2h."},
- {d:"2026-11-19",sev:"leve",int:3,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"22:00"}],resp:"persiste",nt:"Dolor desde la tarde. No remite."},
- {d:"2026-11-20",t:"06:00",sev:"migrana",int:8,sym:[],ctx:[],meds:[{n:"almotriptán",c:2},{n:"ibuprofeno",c:1,h:"22:00"}],resp:"cede",nt:"Migraña persistente de 6am a 12h. Disminuye pero no remite. Por la tarde aumenta."},
- {d:"2026-11-21",sev:"leve",int:3,sym:[],ctx:["nublado","lluvia"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Amanezco con dolor de cabeza. Ibuprofeno por la mañana."},
- {d:"2026-12-01",sev:"leve",int:2,sym:["pinchazos ojo"],ctx:[],meds:[],resp:null,nt:"Pinchazos en el ojo derecho que van y vienen, todo el día."}
-];
+const SEED=[];
 
 let data=load();
 let view={mode:"mes",ym:"2026-12"};
@@ -403,8 +372,16 @@ function render(){
 
   // list
   const list=entriesIn(r);
-  document.getElementById("list").innerHTML=list.length?list.map(entryCard).join(""):`<div class="empty">No hay entradas en este periodo.</div>`;
+  let listHtml;
+  if(data.length===0){
+    listHtml=`<div class="empty">Aún no hay datos.<br><br><button class="btn pri" id="onbImport">Importar mis datos (JSON)</button> &nbsp; <button class="btn" id="onbNew">Crear primera entrada</button></div>`;
+  }else{
+    listHtml=list.length?list.map(entryCard).join(""):`<div class="empty">No hay entradas en este periodo.</div>`;
+  }
+  document.getElementById("list").innerHTML=listHtml;
   document.querySelectorAll(".entry").forEach(el=>el.onclick=()=>openForm(+el.dataset.i));
+  const oi=document.getElementById("onbImport");if(oi)oi.onclick=()=>document.getElementById("fileInput").click();
+  const on=document.getElementById("onbNew");if(on)on.onclick=()=>openForm(null);
 }
 function stat(n,l,col){return `<div class="stat"><div class="n" ${col?`style="color:${col}"`:""}>${n}</div><div class="l">${l}</div></div>`;}
 function cmpRow(l,a,b){const d=a-b;const cls=d>0?"up":d<0?"down":"flat";const ar=d>0?"▲":d<0?"▼":"–";return `<div class="cmp"><span>${l}</span><span><b>${a}</b> <span class="delta ${cls}">${ar} ${Math.abs(d)}</span></span></div>`;}
@@ -483,7 +460,7 @@ document.getElementById("expCsv").onclick=()=>{
   download("migranas-"+todayStr()+".csv","\ufeff"+head.join(",")+"\n"+rows.join("\n"),"text/csv");
 };
 document.getElementById("impJson").onclick=()=>document.getElementById("fileInput").click();
-document.getElementById("fileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(Array.isArray(d)){data=d;save();render();alert("Importado: "+d.length+" entradas.");}}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);};
+document.getElementById("fileInput").onchange=e=>{const f=e.target.files[0];if(!f){return;}const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d)){alert("El archivo no tiene el formato esperado.");return;}if(data.length&&!confirm("Ya hay "+data.length+" entradas.\n\nAceptar = reemplazarlas por las "+d.length+" importadas.\nCancelar = añadirlas sin borrar las actuales.")){data=data.concat(d);}else{data=d;}save();render();alert("Hecho. Total: "+data.length+" entradas.");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
 document.getElementById("resetSeed").onclick=()=>{if(confirm("Restaurar los datos de ejemplo (se perderán los cambios)?")){data=clone(SEED);save();render();}};
 document.getElementById("wipe").onclick=()=>{if(confirm("¿Borrar TODAS las entradas?")){data=[];save();render();}};
 
