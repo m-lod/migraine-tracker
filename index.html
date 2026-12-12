@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F6E56">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Migrañas">
+<title>Diario de migrañas</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Diario de migrañas","short_name":"Migrañas","start_url":".","display":"standalone","background_color":"%23FAF8F5","theme_color":"%230F6E56"}'>
+<style>
+:root{
+  --bg:#FAF8F5;--card:#fff;--border:#ECE7DF;--text:#2C2A24;--text2:#6B665A;--muted:#A39E90;
+  --accent:#0F6E56;--accent-bg:#E3EEE9;
+  --leve:#5DAE8C;--mod:#D99A3A;--mig:#C25C7A;
+  --warn:#B9770E;--warn-bg:#FBEEDA;--danger:#C0392B;--danger-bg:#F7E3E0;--ok-bg:#E3EEE9;
+  --triptan-bg:#F3E7EB;--triptan-fg:#8A3E54;--nsaid-bg:#EAE3D6;--nsaid-fg:#6E5A2E;
+  --ctx-bg:#DFE9EF;--ctx-fg:#2E5A6E;--sym-bg:#EFEFEF;--sym-fg:#5E5E5E;
+}
+html[data-theme="dark"]{
+  --bg:#1A1815;--card:#232019;--border:#35312A;--text:#EDE9E0;--text2:#B5AF9F;--muted:#8A8577;
+  --accent:#6FC0A0;--accent-bg:#1E3A30;
+  --leve:#6FC0A0;--mod:#E0A954;--mig:#D4738C;
+  --warn:#E0A954;--warn-bg:#3A2E14;--danger:#E08A7E;--danger-bg:#3A211E;--ok-bg:#1E3A30;
+  --triptan-bg:#3A2630;--triptan-fg:#E8B8C6;--nsaid-bg:#342E22;--nsaid-fg:#D8C49A;
+  --ctx-bg:#223038;--ctx-fg:#9FC3D4;--sym-bg:#2A261F;--sym-fg:#B5AF9F;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px 120px}
+h1{font-size:19px;font-weight:600;margin:0}
+h2{font-size:14px;font-weight:600;margin:0 0 10px;color:var(--text2)}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.topbar .sub{font-size:12px;color:var(--muted)}
+.iconbtn{background:var(--card);border:1px solid var(--border);border-radius:10px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:var(--text)}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{flex:1;min-width:64px;border:0;background:transparent;color:var(--text2);padding:7px 6px;border-radius:9px;font-size:13px;cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--accent);color:#fff;font-weight:500}
+.navrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
+.navrow button{background:var(--card);border:1px solid var(--border);border-radius:9px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--text)}
+.navrow .lbl{font-size:14px;font-weight:500;min-width:120px;text-align:center}
+.rangerow{display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 10px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 8px;text-align:center}
+.stat .n{font-size:22px;font-weight:600}
+.stat .l{font-size:10px;color:var(--muted);line-height:1.25;margin-top:2px}
+.bar{height:7px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:6px}
+.bar>span{display:block;height:100%}
+.safety .row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.safety .m{font-size:12px;width:62px;color:var(--text2)}
+.safety .cnt{font-size:12px;width:34px;text-align:right;font-weight:500}
+.note{font-size:12px;border-radius:9px;padding:8px 10px;margin-top:4px}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.danger{background:var(--danger-bg);color:var(--danger)}
+.note.ok{background:var(--ok-bg);color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+.trg{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
+.trg .tl{flex:1}
+.trg .tb{width:90px;height:6px;border-radius:3px;background:var(--border);overflow:hidden}
+.trg .tb>span{display:block;height:100%;background:var(--accent)}
+.cmp{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)}
+.cmp:last-child{border:0}
+.delta{font-size:12px;font-weight:500}
+.up{color:var(--danger)}.down{color:var(--accent)}.flat{color:var(--muted)}
+.entry{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:11px 13px;margin-bottom:9px;cursor:pointer}
+.entry .hd{display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.entry .d{font-size:13px;font-weight:500}
+.entry .meta{margin-left:auto;font-size:11px;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.tag{font-size:10px;padding:2px 8px;border-radius:11px}
+.tag.tri{background:var(--triptan-bg);color:var(--triptan-fg)}
+.tag.ns{background:var(--nsaid-bg);color:var(--nsaid-fg)}
+.tag.ctx{background:var(--ctx-bg);color:var(--ctx-fg)}
+.tag.sym{background:var(--sym-bg);color:var(--sym-fg)}
+.entry .nt{font-size:12px;color:var(--text2);margin-top:7px}
+.fab{position:fixed;right:18px;bottom:22px;background:var(--accent);color:#fff;border:0;width:56px;height:56px;border-radius:50%;font-size:28px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.overlay.on{display:flex}
+.modal{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 28px}
+@media(min-width:560px){.overlay{align-items:center}.modal{border-radius:18px}}
+.mhd{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.mhd .ttl{font-weight:600;font-size:16px}
+.mhd .sp{margin-left:auto}
+.btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:500}
+.btn.dgr{color:var(--danger);border-color:var(--danger)}
+.fld{margin-bottom:14px}
+.fld>label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--card);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;color:var(--text)}
+.chip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);font-weight:500}
+.sevchip.on[data-v="leve"]{background:var(--leve);border-color:var(--leve);color:#fff}
+.sevchip.on[data-v="moderada"]{background:var(--mod);border-color:var(--mod);color:#fff}
+.sevchip.on[data-v="migrana"]{background:var(--mig);border-color:var(--mig);color:#fff}
+.medrow{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.medrow select,.medrow input{flex:1;min-width:70px}
+.medlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.medpill{background:var(--accent-bg);color:var(--accent);border-radius:16px;padding:4px 10px;font-size:12px;display:flex;gap:6px;align-items:center}
+.medpill b{cursor:pointer}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+.menu{position:absolute;right:14px;top:56px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;display:none;z-index:40;min-width:200px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.menu.on{display:block}
+.menu button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--text);padding:9px 10px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
+.menu button:hover{background:var(--accent-bg)}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 0}
+.quick{background:var(--accent-bg);border-radius:12px;padding:12px;margin-bottom:14px}
+.quick .ql{font-size:11px;color:var(--accent);margin:0 0 8px}
+.rng{display:flex;gap:4px}.rng button{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 0;font-size:12px;cursor:pointer;color:var(--text)}
+.rng button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div style="flex:1">
+      <h1>Diario de migrañas</h1>
+      <div class="sub" id="periodSub"></div>
+    </div>
+    <button class="iconbtn" id="themeBtn" aria-label="Tema">◐</button>
+    <button class="iconbtn" id="menuBtn" aria-label="Menú">⋯</button>
+  </div>
+
+  <div class="menu" id="menu">
+    <button id="expJson">Exportar JSON (copia de seguridad)</button>
+    <button id="expCsv">Exportar CSV (para el médico)</button>
+    <button id="impJson">Importar JSON…</button>
+    <button id="resetSeed">Restaurar datos de ejemplo</button>
+    <button id="wipe" style="color:var(--danger)">Borrar todo</button>
+  </div>
+
+  <div class="seg" id="modeSeg">
+    <button data-mode="mes" class="on">Mes</button>
+    <button data-mode="30">30 días</button>
+    <button data-mode="rango">Rango</button>
+    <button data-mode="todo">Todo</button>
+  </div>
+  <div class="navrow" id="monthNav">
+    <button id="prevM">‹</button><span class="lbl" id="monthLbl"></span><button id="nextM">›</button>
+  </div>
+  <div class="rangerow" id="rangeCtl" style="display:none">
+    <input type="date" id="rFrom"><span style="color:var(--muted)">→</span><input type="date" id="rTo">
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="card safety" id="safety"></div>
+  <div class="two">
+    <div class="card" id="streaks"></div>
+    <div class="card" id="triggers"></div>
+  </div>
+  <div class="card" id="compare"></div>
+  <div class="card" id="response"></div>
+
+  <h2 style="margin:18px 0 10px">Entradas</h2>
+  <div id="list"></div>
+</div>
+
+<button class="fab" id="addBtn" aria-label="Nueva entrada">+</button>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mhd">
+      <button class="btn" id="cancelBtn">Cancelar</button>
+      <span class="ttl sp" id="formTitle">Nueva entrada</span>
+      <button class="btn pri" id="saveBtn">Guardar</button>
+    </div>
+
+    <div class="quick">
+      <p class="ql">Registro rápido</p>
+      <div class="row2">
+        <div><label style="font-size:11px;color:var(--accent)">Fecha</label><input type="date" id="fDate" style="width:100%"></div>
+        <div><label style="font-size:11px;color:var(--accent)">Hora inicio</label><input type="time" id="fTime" style="width:100%"></div>
+      </div>
+    </div>
+
+    <div class="fld">
+      <label>Severidad</label>
+      <div class="chips" id="sevChips">
+        <span class="chip sevchip" data-v="leve">Cefalea leve (1–3)</span>
+        <span class="chip sevchip" data-v="moderada">Moderada (4–6)</span>
+        <span class="chip sevchip" data-v="migrana">Migraña (7–10)</span>
+      </div>
+    </div>
+    <div class="fld">
+      <label>Intensidad: <b id="intOut">—</b></label>
+      <input type="range" id="fInt" min="1" max="10" step="1" value="5" style="width:100%;padding:0">
+    </div>
+
+    <div class="fld">
+      <label>Síntomas</label>
+      <div class="chips" id="symChips"></div>
+    </div>
+    <div class="fld">
+      <label>Contexto y desencadenantes</label>
+      <div class="chips" id="ctxChips"></div>
+    </div>
+
+    <div class="fld">
+      <label>Medicación</label>
+      <div class="medrow">
+        <select id="mName">
+          <option value="ibuprofeno">Ibuprofeno</option>
+          <option value="espidifen">Espidifén</option>
+          <option value="almotriptán">Almotriptán</option>
+          <option value="otro">Otro</option>
+        </select>
+        <input type="number" id="mCount" min="1" max="6" value="1" style="max-width:64px">
+        <input type="time" id="mTime" style="max-width:110px">
+        <button class="btn" id="mAdd">Añadir</button>
+      </div>
+      <div class="medlist" id="medList"></div>
+    </div>
+
+    <div class="fld">
+      <label>Respuesta a la medicación</label>
+      <div class="chips" id="respChips">
+        <span class="chip" data-v="remite">Remite</span>
+        <span class="chip" data-v="cede">Cede, no remite</span>
+        <span class="chip" data-v="persiste">Persiste</span>
+      </div>
+    </div>
+
+    <div class="fld">
+      <label>Notas</label>
+      <textarea id="fNotes" rows="3" style="width:100%" placeholder="Amanezco con dolor que evoluciona a mediodía…"></textarea>
+    </div>
+
+    <button class="btn dgr" id="delBtn" style="display:none;width:100%">Eliminar entrada</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="application/json" style="display:none">
+
+<script>
+const KEY="migrana_v1";
+const SYMPTOMS=["mareo","aura","cuello","náusea","pinchazos ojo","bruma mental","cansancio","entumecimiento"];
+const CONTEXT=["nublado","lluvia","tormenta","soleado","viento","dormir poco","dormir mucho","estrés","viaje","carga física","regla","PMS","spotting","anillo fuera","mosquitos"];
+const TRIPTANS=["almotriptán"];
+const SEV_LBL={leve:"cefalea leve",moderada:"moderada",migrana:"migraña"};
+const SEV_COLOR={leve:"var(--leve)",moderada:"var(--mod)",migrana:"var(--mig)"};
+const MONTHS=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const MONTHS_L=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const TRIPTAN_MONTH_LIMIT=6, TRIPTAN_24H_LIMIT=2;
+
+const SEED=[
+ {d:"2026-08-27",t:"09:00",sev:"moderada",int:5,sym:[],ctx:["nublado","lluvia","viento"],meds:[{n:"espidifen",c:1}],resp:"cede",nt:"Responde a espidifén al 90%."},
+ {d:"2026-08-28",sev:"leve",int:3,sym:[],ctx:["soleado"],meds:[{n:"espidifen",c:1}],resp:"cede",nt:"Desde la tarde anterior. Responde al 90%."},
+ {d:"2026-08-29",sev:"leve",int:3,sym:["cansancio"],ctx:["soleado","dormir mucho"],meds:[{n:"espidifen",c:2}],resp:"cede",nt:"Aparece por la tarde. ¿Sol? ¿Dormir mucho? Responde al 70%. Segundo espidifén por la noche."},
+ {d:"2026-08-30",sev:"migrana",int:7,sym:[],ctx:["soleado"],meds:[{n:"almotriptán",c:1}],resp:"remite",nt:"Amanezco con dolor que evoluciona a migraña. Cede a las dos horas."},
+ {d:"2026-09-12",sev:"migrana",int:7,sym:["bruma mental","cansancio"],ctx:["soleado","anillo fuera"],meds:[{n:"almotriptán",c:1,h:"17:00"},{n:"ibuprofeno",c:1,h:"22:00"}],resp:"cede",nt:"Lugo. Toca quitar el anillo. Migraña a mediodía. Cede pero no remite."},
+ {d:"2026-09-13",sev:"leve",int:3,sym:[],ctx:["soleado"],meds:[{n:"ibuprofeno",c:1}],resp:"cede",nt:"Lugo. Cede pero no remite."},
+ {d:"2026-09-14",sev:"moderada",int:4,sym:[],ctx:["dormir poco","viaje","carga física","regla"],meds:[{n:"ibuprofeno",c:1}],resp:"cede",nt:"Duermo 3h. Viaje 6h sin moverme. Cargo peso. Vuelta a Madrid. Siesta 3h. Regla por la noche."},
+ {d:"2026-09-15",t:"03:00",sev:"migrana",int:8,sym:[],ctx:[],meds:[{n:"almotriptán",c:1,h:"03:00"},{n:"almotriptán",c:1,h:"07:00"},{n:"ibuprofeno",c:1,h:"10:00"},{n:"ibuprofeno",c:1,h:"22:00"}],resp:"cede",nt:"Migraña fuerte desde las 3am. Cede pero no remite."},
+ {d:"2026-09-16",sev:"leve",int:3,sym:[],ctx:["lluvia"],meds:[{n:"ibuprofeno",c:1,h:"09:00"}],resp:null,nt:"Llueve por la tarde. Ibuprofeno con el desayuno."},
+ {d:"2026-09-17",sev:"leve",int:3,sym:["cuello"],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"19:00"}],resp:"remite",nt:"Dolor de cabeza y cuello. Remite pero el cuello persiste."},
+ {d:"2026-09-18",sev:"leve",int:2,sym:["cuello"],ctx:[],meds:[],resp:null,nt:"Dolor de cabeza y cuello pero aguanto."},
+ {d:"2026-09-19",sev:"leve",int:3,sym:["cuello"],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"16:00"}],resp:null,nt:"Intento aguantar pero a las 16 tomo ibuprofeno."},
+ {d:"2026-10-05",t:"03:00",sev:"moderada",int:4,sym:[],ctx:["tormenta","mosquitos","dormir poco"],meds:[{n:"ibuprofeno",c:1,h:"03:00"},{n:"ibuprofeno",c:1,h:"18:00"}],resp:"persiste",nt:"Despierto por mosquitos a las 3am. Día de tormenta. No se pasa, mengua."},
+ {d:"2026-10-06",sev:"moderada",int:5,sym:["entumecimiento"],ctx:["lluvia","nublado","tormenta"],meds:[{n:"almotriptán",c:1,h:"22:00"}],resp:null,nt:"Lluvioso y tronando. Amanezco con entumecimiento que evoluciona de noche."},
+ {d:"2026-10-12",sev:"moderada",int:5,sym:[],ctx:["regla"],meds:[{n:"ibuprofeno",c:2},{n:"almotriptán",c:1,h:"00:00"}],resp:null,nt:"Día que baja la regla."},
+ {d:"2026-10-13",sev:"leve",int:3,sym:[],ctx:["regla"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Primer día de regla."},
+ {d:"2026-10-15",sev:"leve",int:2,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"21:00"}],resp:null,nt:"Ibuprofeno para cenar."},
+ {d:"2026-10-18",sev:"leve",int:2,sym:[],ctx:["lluvia"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Día de lluvia."},
+ {d:"2026-10-21",sev:"leve",int:2,sym:[],ctx:["estrés"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Estrés."},
+ {d:"2026-10-27",sev:"leve",int:2,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:""},
+ {d:"2026-10-28",sev:"moderada",int:6,sym:[],ctx:["spotting","PMS","dormir poco"],meds:[{n:"almotriptán",c:1,h:"14:00"},{n:"almotriptán",c:1,h:"17:30"}],resp:null,nt:"Cefalea desde la mañana, va a más. Rara con el ciclo, dormí 7h."},
+ {d:"2026-11-06",sev:"leve",int:3,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Cefalea por la tarde."},
+ {d:"2026-11-07",sev:"migrana",int:7,sym:[],ctx:[],meds:[{n:"almotriptán",c:1}],resp:null,nt:"Migraña."},
+ {d:"2026-11-09",sev:"migrana",int:7,sym:[],ctx:[],meds:[{n:"almotriptán",c:1}],resp:null,nt:"Migraña."},
+ {d:"2026-11-11",sev:"leve",int:3,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Cefalea por la tarde."},
+ {d:"2026-11-15",sev:"migrana",int:7,sym:["mareo"],ctx:["nublado"],meds:[{n:"ibuprofeno",c:1},{n:"almotriptán",c:1,h:"18:30"}],resp:"remite",nt:"Aguanto hasta ibuprofeno por la tarde. Evoluciona a migraña con mareo. Almotriptán hace efecto a las 2h."},
+ {d:"2026-11-19",sev:"leve",int:3,sym:[],ctx:[],meds:[{n:"ibuprofeno",c:1,h:"22:00"}],resp:"persiste",nt:"Dolor desde la tarde. No remite."},
+ {d:"2026-11-20",t:"06:00",sev:"migrana",int:8,sym:[],ctx:[],meds:[{n:"almotriptán",c:2},{n:"ibuprofeno",c:1,h:"22:00"}],resp:"cede",nt:"Migraña persistente de 6am a 12h. Disminuye pero no remite. Por la tarde aumenta."},
+ {d:"2026-11-21",sev:"leve",int:3,sym:[],ctx:["nublado","lluvia"],meds:[{n:"ibuprofeno",c:1}],resp:null,nt:"Amanezco con dolor de cabeza. Ibuprofeno por la mañana."},
+ {d:"2026-12-01",sev:"leve",int:2,sym:["pinchazos ojo"],ctx:[],meds:[],resp:null,nt:"Pinchazos en el ojo derecho que van y vienen, todo el día."}
+];
+
+let data=load();
+let view={mode:"mes",ym:"2026-12"};
+let edit={idx:null, sev:null, sym:[], ctx:[], meds:[], resp:null};
+
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(e){}return clone(SEED);}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function clone(x){return JSON.parse(JSON.stringify(x));}
+function isTriptan(n){return TRIPTANS.includes(n);}
+function toDate(s){return new Date(s+"T00:00:00");}
+function fmtLong(s){const d=toDate(s);return d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();}
+function ymOf(s){return s.slice(0,7);}
+function monthLabel(ym){const[y,m]=ym.split("-");return MONTHS_L[+m-1]+" "+y;}
+function daysBetween(a,b){return Math.round((toDate(b)-toDate(a))/864e5);}
+function addDays(s,n){const d=toDate(s);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function todayStr(){return new Date().toISOString().slice(0,10);}
+
+function currentRange(){
+  if(view.mode==="todo"){const ds=data.map(e=>e.d).sort();return{from:ds[0]||todayStr(),to:todayStr(),label:"todo el historial"};}
+  if(view.mode==="30"){const to=todayStr();return{from:addDays(to,-29),to,label:"últimos 30 días"};}
+  if(view.mode==="rango"){const f=document.getElementById("rFrom").value,t=document.getElementById("rTo").value;return{from:f||todayStr(),to:t||todayStr(),label:"rango seleccionado"};}
+  const[y,m]=view.ym.split("-");const from=view.ym+"-01";const to=new Date(y,m,0).toISOString().slice(0,10);return{from,to,label:monthLabel(view.ym)};
+}
+function inRange(e,r){return e.d>=r.from&&e.d<=r.to;}
+function entriesIn(r){return data.filter(e=>inRange(e,r)).sort((a,b)=>b.d.localeCompare(a.d)||(b.t||"").localeCompare(a.t||""));}
+
+function metrics(r){
+  const es=data.filter(e=>inRange(e,r));
+  const painDays=new Set(es.map(e=>e.d));
+  const medDays=new Set(es.filter(e=>e.meds&&e.meds.length).map(e=>e.d));
+  let triptans=0,nsaids=0,mig=0;
+  es.forEach(e=>{if(e.sev==="migrana")mig++;(e.meds||[]).forEach(m=>{if(isTriptan(m.n))triptans+=m.c;else nsaids+=m.c;});});
+  return{painDays:painDays.size,medDays:medDays.size,triptans,nsaids,mig,es};
+}
+
+function streaks(r){
+  const pain=new Set(data.filter(e=>inRange(e,r)).map(e=>e.d));
+  let longPain=0,longFree=0,cp=0,cf=0;
+  for(let d=r.from;d<=r.to;d=addDays(d,1)){
+    if(pain.has(d)){cp++;cf=0;longPain=Math.max(longPain,cp);}
+    else{cf++;cp=0;longFree=Math.max(longFree,cf);}
+  }
+  // current streak relative to today across all data
+  const allPain=new Set(data.map(e=>e.d));
+  const last=[...allPain].sort().pop();
+  let curFree=last?daysBetween(last,todayStr()):0;
+  let curPain=0;if(allPain.has(todayStr())){let d=todayStr();while(allPain.has(d)){curPain++;d=addDays(d,-1);}}
+  return{longPain,longFree,curFree,curPain,last};
+}
+
+function triptanSafety(){
+  const byMonth={};
+  data.forEach(e=>{(e.meds||[]).forEach(m=>{if(isTriptan(m.n)){const k=ymOf(e.d);byMonth[k]=(byMonth[k]||0)+m.c;}});});
+  // 24h rolling check
+  const doses=[];
+  data.forEach(e=>{(e.meds||[]).forEach(m=>{if(isTriptan(m.n)){for(let i=0;i<m.c;i++){const ts=new Date(e.d+"T"+(m.h||"12:00")+":00").getTime();doses.push({ts,d:e.d});}}});});
+  doses.sort((a,b)=>a.ts-b.ts);
+  const over=new Set();
+  for(let i=0;i<doses.length;i++){let c=0;for(let j=i;j<doses.length&&doses[j].ts-doses[i].ts<864e5;j++)c++;if(c>TRIPTAN_24H_LIMIT)over.add(doses[i].d);}
+  return{byMonth,over:[...over]};
+}
+
+function render(){
+  document.getElementById("periodSub").textContent=currentRange().label;
+  document.getElementById("monthLbl").textContent=monthLabel(view.ym);
+  document.getElementById("monthNav").style.display=view.mode==="mes"?"flex":"none";
+  document.getElementById("rangeCtl").style.display=view.mode==="rango"?"flex":"none";
+  const r=currentRange(),m=metrics(r);
+
+  document.getElementById("stats").innerHTML=
+    stat(m.painDays,"días con dolor")+
+    stat(m.medDays,"días con medicación",m.medDays>=10?"var(--danger)":"")+
+    stat(m.mig,"migrañas")+
+    stat(m.triptans,"triptanes");
+
+  // safety
+  const sf=triptanSafety();
+  const months=Object.keys(sf.byMonth).sort();
+  let sfRows=months.map(k=>{
+    const n=sf.byMonth[k],pct=Math.min(100,Math.round(n/TRIPTAN_MONTH_LIMIT*100));
+    const col=n>TRIPTAN_MONTH_LIMIT?"var(--danger)":n>=5?"var(--warn)":"var(--accent)";
+    return `<div class="row"><span class="m">${MONTHS[+k.split("-")[1]-1]} ${k.split("-")[0].slice(2)}</span><div class="bar" style="flex:1"><span style="width:${pct}%;background:${col}"></span></div><span class="cnt" style="color:${col}">${n}/6</span></div>`;
+  }).join("");
+  let sfNote;
+  const thisM=sf.byMonth[todayStr().slice(0,7)]||0;
+  if(sf.over.length)sfNote=`<div class="note danger">⚠ Más de ${TRIPTAN_24H_LIMIT} triptanes en 24 h: ${sf.over.map(fmtLong).join(", ")}.</div>`;
+  else sfNote=`<div class="note ok">✓ Nunca más de ${TRIPTAN_24H_LIMIT} triptanes en 24 h.</div>`;
+  document.getElementById("safety").innerHTML=`<h2>Triptanes · límite 6/mes, 2/24 h</h2>${sfRows}${sfNote}`;
+
+  // streaks
+  const st=streaks(r);
+  document.getElementById("streaks").innerHTML=`<h2>Rachas</h2>
+    <div class="cmp"><span>Días seguidos sin dolor (ahora)</span><b>${st.curFree}</b></div>
+    <div class="cmp"><span>Racha más larga sin dolor</span><b>${st.longFree}</b></div>
+    <div class="cmp"><span>Racha más larga con dolor</span><b>${st.longPain}</b></div>
+    <div class="cmp"><span>Último día con dolor</span><b>${st.last?fmtLong(st.last):"—"}</b></div>`;
+
+  // triggers
+  const freq={};
+  m.es.forEach(e=>(e.ctx||[]).forEach(c=>freq[c]=(freq[c]||0)+1));
+  const tr=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=tr.length?tr[0][1]:1;
+  document.getElementById("triggers").innerHTML=`<h2>Desencadenantes frecuentes</h2>`+
+    (tr.length?tr.map(([k,v])=>`<div class="trg"><span class="tl">${k}</span><div class="tb"><span style="width:${Math.round(v/max*100)}%"></span></div><b style="width:18px;text-align:right">${v}</b></div>`).join(""):`<div class="empty">Sin datos de contexto en este periodo.</div>`);
+
+  // comparison (month mode only)
+  const cmpEl=document.getElementById("compare");
+  if(view.mode==="mes"){
+    const[y,mo]=view.ym.split("-");const prevYm=new Date(y,mo-2,1).toISOString().slice(0,7);
+    const pr={from:prevYm+"-01",to:new Date(prevYm.split("-")[0],prevYm.split("-")[1],0).toISOString().slice(0,10)};
+    const pm=metrics(pr);
+    cmpEl.style.display="block";
+    cmpEl.innerHTML=`<h2>Comparado con ${monthLabel(prevYm)}</h2>`+
+      cmpRow("Días con dolor",m.painDays,pm.painDays)+
+      cmpRow("Días con medicación",m.medDays,pm.medDays)+
+      cmpRow("Migrañas",m.mig,pm.mig)+
+      cmpRow("Triptanes",m.triptans,pm.triptans);
+  }else cmpEl.style.display="none";
+
+  // response breakdown
+  const rc={tri:{remite:0,cede:0,persiste:0},ns:{remite:0,cede:0,persiste:0}};
+  m.es.forEach(e=>{if(!e.resp)return;const hasTri=(e.meds||[]).some(x=>isTriptan(x.n));const hasNs=(e.meds||[]).some(x=>!isTriptan(x.n));if(hasTri)rc.tri[e.resp]++;if(hasNs)rc.ns[e.resp]++;});
+  document.getElementById("response").innerHTML=`<h2>Respuesta a la medicación</h2>`+respBar("Triptán",rc.tri)+respBar("AINE (ibupr./espid.)",rc.ns);
+
+  // list
+  const list=entriesIn(r);
+  document.getElementById("list").innerHTML=list.length?list.map(entryCard).join(""):`<div class="empty">No hay entradas en este periodo.</div>`;
+  document.querySelectorAll(".entry").forEach(el=>el.onclick=()=>openForm(+el.dataset.i));
+}
+function stat(n,l,col){return `<div class="stat"><div class="n" ${col?`style="color:${col}"`:""}>${n}</div><div class="l">${l}</div></div>`;}
+function cmpRow(l,a,b){const d=a-b;const cls=d>0?"up":d<0?"down":"flat";const ar=d>0?"▲":d<0?"▼":"–";return `<div class="cmp"><span>${l}</span><span><b>${a}</b> <span class="delta ${cls}">${ar} ${Math.abs(d)}</span></span></div>`;}
+function respBar(lbl,o){const tot=o.remite+o.cede+o.persiste;if(!tot)return `<div style="margin-bottom:10px"><div style="font-size:12px;color:var(--text2);margin-bottom:4px">${lbl}</div><div style="font-size:12px;color:var(--muted)">Sin datos</div></div>`;
+  const seg=(v,c)=>v?`<span style="width:${Math.round(v/tot*100)}%;background:${c}"></span>`:"";
+  return `<div style="margin-bottom:10px"><div style="font-size:12px;color:var(--text2);margin-bottom:4px">${lbl} · ${tot} registros</div><div class="bar" style="height:16px;display:flex">${seg(o.remite,"var(--accent)")}${seg(o.cede,"var(--mod)")}${seg(o.persiste,"var(--danger)")}</div><div style="font-size:10px;color:var(--muted);margin-top:3px">remite ${o.remite} · cede ${o.cede} · persiste ${o.persiste}</div></div>`;
+}
+function entryCard(e){
+  const i=data.indexOf(e);
+  const meds=(e.meds||[]).map(m=>`<span class="tag ${isTriptan(m.n)?'tri':'ns'}">${m.n}${m.c>1?' ×'+m.c:''}</span>`).join("");
+  const ctx=(e.ctx||[]).map(c=>`<span class="tag ctx">${c}</span>`).join("");
+  const sym=(e.sym||[]).map(s=>`<span class="tag sym">${s}</span>`).join("");
+  const meta=SEV_LBL[e.sev]+(e.int?" · "+e.int:"");
+  return `<div class="entry" data-i="${i}"><div class="hd"><span class="dot" style="background:${SEV_COLOR[e.sev]}"></span><span class="d">${fmtLong(e.d)}${e.t?" · "+e.t:""}</span><span class="meta">${meta}</span></div>${(meds||ctx||sym)?`<div class="tags">${meds}${ctx}${sym}</div>`:""}${e.nt?`<div class="nt">${esc(e.nt)}</div>`:""}</div>`;
+}
+function esc(s){return(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+// ---- form ----
+function buildChips(id,arr,sel){document.getElementById(id).innerHTML=arr.map(x=>`<span class="chip ${sel.includes(x)?'on':''}" data-v="${x}">${x}</span>`).join("");}
+function openForm(i){
+  const e=i!=null?data[i]:null;
+  edit={idx:i,sev:e?e.sev:null,sym:e?[...(e.sym||[])]:[],ctx:e?[...(e.ctx||[])]:[],meds:e?clone(e.meds||[]):[],resp:e?e.resp:null};
+  document.getElementById("formTitle").textContent=e?"Editar entrada":"Nueva entrada";
+  document.getElementById("fDate").value=e?e.d:todayStr();
+  document.getElementById("fTime").value=e?(e.t||""):new Date().toTimeString().slice(0,5);
+  document.getElementById("fInt").value=e&&e.int?e.int:5;document.getElementById("intOut").textContent=e&&e.int?e.int:"5";
+  document.getElementById("fNotes").value=e?e.nt:"";
+  document.querySelectorAll("#sevChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.v===edit.sev));
+  document.querySelectorAll("#respChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.v===edit.resp));
+  buildChips("symChips",SYMPTOMS,edit.sym);buildChips("ctxChips",CONTEXT,edit.ctx);
+  renderMeds();
+  document.getElementById("delBtn").style.display=e?"block":"none";
+  document.getElementById("overlay").classList.add("on");
+}
+function closeForm(){document.getElementById("overlay").classList.remove("on");}
+function renderMeds(){document.getElementById("medList").innerHTML=edit.meds.map((m,k)=>`<span class="medpill">${m.n}${m.c>1?' ×'+m.c:''}${m.h?' · '+m.h:''} <b data-k="${k}">✕</b></span>`).join("");
+  document.querySelectorAll("#medList b").forEach(b=>b.onclick=()=>{edit.meds.splice(+b.dataset.k,1);renderMeds();});}
+function saveEntry(){
+  if(!edit.sev){alert("Elige la severidad.");return;}
+  const obj={d:document.getElementById("fDate").value,t:document.getElementById("fTime").value||null,sev:edit.sev,int:+document.getElementById("fInt").value,sym:edit.sym,ctx:edit.ctx,meds:edit.meds,resp:edit.resp,nt:document.getElementById("fNotes").value.trim()};
+  if(edit.idx!=null)data[edit.idx]=obj;else data.push(obj);
+  save();closeForm();render();
+}
+
+// ---- events ----
+document.getElementById("modeSeg").onclick=e=>{if(e.target.dataset.mode){view.mode=e.target.dataset.mode;document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b===e.target));render();}};
+document.getElementById("prevM").onclick=()=>{const[y,m]=view.ym.split("-");view.ym=new Date(y,m-2,1).toISOString().slice(0,7);render();};
+document.getElementById("nextM").onclick=()=>{const[y,m]=view.ym.split("-");view.ym=new Date(y,m,1).toISOString().slice(0,7);render();};
+document.getElementById("rFrom").onchange=render;document.getElementById("rTo").onchange=render;
+document.getElementById("addBtn").onclick=()=>openForm(null);
+document.getElementById("cancelBtn").onclick=closeForm;
+document.getElementById("saveBtn").onclick=saveEntry;
+document.getElementById("delBtn").onclick=()=>{if(confirm("¿Eliminar esta entrada?")){data.splice(edit.idx,1);save();closeForm();render();}};
+document.getElementById("fInt").oninput=e=>{document.getElementById("intOut").textContent=e.target.value;
+  // auto-pick bucket from intensity if none chosen
+  if(!edit.sev){const v=+e.target.value;edit.sev=v<=3?"leve":v<=6?"moderada":"migrana";document.querySelectorAll("#sevChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.v===edit.sev));}};
+document.getElementById("sevChips").onclick=e=>{if(e.target.dataset.v){edit.sev=e.target.dataset.v;document.querySelectorAll("#sevChips .chip").forEach(c=>c.classList.toggle("on",c===e.target));
+  const base={leve:3,moderada:5,migrana:7}[edit.sev];document.getElementById("fInt").value=base;document.getElementById("intOut").textContent=base;}};
+document.getElementById("respChips").onclick=e=>{if(e.target.dataset.v){edit.resp=edit.resp===e.target.dataset.v?null:e.target.dataset.v;document.querySelectorAll("#respChips .chip").forEach(c=>c.classList.toggle("on",c.dataset.v===edit.resp));}};
+document.getElementById("symChips").onclick=e=>{if(e.target.dataset.v)toggle(edit.sym,e.target);};
+document.getElementById("ctxChips").onclick=e=>{if(e.target.dataset.v)toggle(edit.ctx,e.target);};
+function toggle(arr,el){const v=el.dataset.v,i=arr.indexOf(v);if(i<0)arr.push(v);else arr.splice(i,1);el.classList.toggle("on");}
+document.getElementById("mAdd").onclick=()=>{edit.meds.push({n:document.getElementById("mName").value,c:+document.getElementById("mCount").value||1,h:document.getElementById("mTime").value||undefined});document.getElementById("mTime").value="";renderMeds();};
+
+document.getElementById("themeBtn").onclick=()=>{const h=document.documentElement;const d=h.getAttribute("data-theme")==="dark";h.setAttribute("data-theme",d?"light":"dark");localStorage.setItem("migrana_theme",d?"light":"dark");};
+if(localStorage.getItem("migrana_theme")==="dark"||(!localStorage.getItem("migrana_theme")&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.setAttribute("data-theme","dark");
+
+const menu=document.getElementById("menu");
+document.getElementById("menuBtn").onclick=e=>{e.stopPropagation();menu.classList.toggle("on");};
+document.addEventListener("click",()=>menu.classList.remove("on"));
+function download(name,text,type){const b=new Blob([text],{type});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+document.getElementById("expJson").onclick=()=>download("migranas-"+todayStr()+".json",JSON.stringify(data,null,2),"application/json");
+document.getElementById("expCsv").onclick=()=>{
+  const head=["fecha","hora","severidad","intensidad","sintomas","contexto","medicacion","respuesta","notas"];
+  const rows=data.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(e=>[e.d,e.t||"",SEV_LBL[e.sev],e.int||"",(e.sym||[]).join("; "),(e.ctx||[]).join("; "),(e.meds||[]).map(m=>m.n+(m.c>1?" x"+m.c:"")+(m.h?" ("+m.h+")":"")).join("; "),e.resp||"",(e.nt||"").replace(/\n/g," ")].map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(","));
+  download("migranas-"+todayStr()+".csv","\ufeff"+head.join(",")+"\n"+rows.join("\n"),"text/csv");
+};
+document.getElementById("impJson").onclick=()=>document.getElementById("fileInput").click();
+document.getElementById("fileInput").onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(Array.isArray(d)){data=d;save();render();alert("Importado: "+d.length+" entradas.");}}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);};
+document.getElementById("resetSeed").onclick=()=>{if(confirm("Restaurar los datos de ejemplo (se perderán los cambios)?")){data=clone(SEED);save();render();}};
+document.getElementById("wipe").onclick=()=>{if(confirm("¿Borrar TODAS las entradas?")){data=[];save();render();}};
+
+render();
+</script>
+</body>
+</html>
