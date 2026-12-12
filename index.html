@@ -125,6 +125,7 @@ input,select,textarea{font-family:inherit;font-size:14px;color:var(--text);backg
   </div>
 
   <div class="menu" id="menu">
+    <button id="resumenMedico">Resumen para el médico (copiar)</button>
     <button id="expJson">Exportar JSON (copia de seguridad)</button>
     <button id="expCsv">Exportar CSV (para el médico)</button>
     <button id="impJson">Importar JSON…</button>
@@ -447,6 +448,30 @@ document.getElementById("expCsv").onclick=()=>{
   const head=["fecha","hora","severidad","intensidad","sintomas","contexto","medicacion","respuesta","notas"];
   const rows=data.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(e=>[e.d,e.t||"",SEV_LBL[e.sev],e.int||"",(e.sym||[]).join("; "),(e.ctx||[]).join("; "),(e.meds||[]).map(m=>m.n+(m.c>1?" x"+m.c:"")+(m.h?" ("+m.h+")":"")).join("; "),e.resp||"",(e.nt||"").replace(/\n/g," ")].map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(","));
   download("migranas-"+todayStr()+".csv","\ufeff"+head.join(",")+"\n"+rows.join("\n"),"text/csv");
+};
+document.getElementById("resumenMedico").onclick=()=>{
+  const r=currentRange(),m=metrics(r),sf=triptanSafety(),st=streaks(r);
+  const freq={};m.es.forEach(e=>(e.ctx||[]).forEach(c=>freq[c]=(freq[c]||0)+1));
+  const topTrg=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>k+" ("+v+")").join(", ")||"—";
+  const rc={remite:0,cede:0,persiste:0};m.es.forEach(e=>{if(e.resp)rc[e.resp]++;});
+  const over=sf.over.filter(d=>d>=r.from&&d<=r.to);
+  const L=[];
+  L.push("RESUMEN DE MIGRAÑAS");
+  L.push("Periodo: "+r.label+" ("+r.from+" a "+r.to+")");
+  L.push("");
+  L.push("Días con dolor: "+m.painDays);
+  L.push("Días con medicación aguda: "+m.medDays);
+  L.push("Migrañas: "+m.mig);
+  L.push("Triptanes (almotriptán): "+m.triptans+" — límite 6/mes");
+  L.push("AINE (ibuprofeno/espidifén): "+m.nsaids);
+  L.push("Episodios con >2 triptanes/24 h: "+(over.length?over.join(", "):"ninguno"));
+  L.push("");
+  L.push("Racha más larga sin dolor: "+st.longFree+" días");
+  L.push("Desencadenantes frecuentes: "+topTrg);
+  L.push("Respuesta a medicación — remite: "+rc.remite+", cede: "+rc.cede+", persiste: "+rc.persiste);
+  const txt=L.join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>alert("Resumen copiado al portapapeles.\n\n"+txt),()=>alert(txt));}
+  else alert(txt);
 };
 document.getElementById("impJson").onclick=()=>document.getElementById("fileInput").click();
 document.getElementById("fileInput").onchange=e=>{const f=e.target.files[0];if(!f){return;}const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d)){alert("El archivo no tiene el formato esperado.");return;}if(data.length&&!confirm("Ya hay "+data.length+" entradas.\n\nAceptar = reemplazarlas por las "+d.length+" importadas.\nCancelar = añadirlas sin borrar las actuales.")){data=data.concat(d);}else{data=d;}save();render();alert("Hecho. Total: "+data.length+" entradas.");}catch(x){alert("Archivo no válido.");}};rd.readAsText(f);e.target.value="";};
