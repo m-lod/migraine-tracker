@@ -360,6 +360,7 @@ function render(){
   var current = metrics(range);
   $("sub").textContent = range.label;
   $("mlbl").textContent = monthLabel(view.y, view.mo);
+  $("today").disabled = (ymStr(view.y, view.mo) === todayStr().slice(0, 7) && offsetWeeks === 0);
 
   $("stats").innerHTML =
     statCard(current.pain, "días con dolor") +
@@ -612,6 +613,15 @@ $("nm").onclick = function(){
   offsetWeeks = 0;
   if(view.mo === 12){ view.mo = 1; view.y++; } else view.mo++;
   anchorMonth = ymStr(view.y, view.mo);
+  render();
+};
+
+$("today").onclick = function(){
+  var today = todayStr();
+  offsetWeeks = 0;
+  view.y = +today.slice(0, 4);
+  view.mo = +today.slice(5, 7);
+  anchorMonth = today.slice(0, 7);
   render();
 };
 
