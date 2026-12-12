@@ -126,7 +126,7 @@ body:has(.ov.on){overflow:hidden}
 <div class="ov" id="pov"><div class="modal">
   <div class="mh"><button class="btn" id="pcancel">Cancelar</button><span style="font-weight:600;font-size:16px;margin-left:auto">Preventiva</span><button class="btn p" id="psave" style="margin-left:auto">Guardar</button></div>
   <div class="fld"><label for="pd">Desde el día</label><input type="date" id="pd"></div>
-  <div class="fld"><label for="pm2">Qué tomas a partir de ese día (una por línea, con la dosis)</label><textarea id="pm2" rows="5" style="width:100%"></textarea><div class="sub">Se mantiene hasta que registres otro cambio. Déjalo vacío si dejas de tomar preventiva.</div></div>
+  <div class="fld"><label for="pm2">Qué tomas a partir de ese día (una por línea, con la dosis)</label><div id="pchips"></div><textarea id="pm2" rows="5" style="width:100%"></textarea><div class="sub">Se mantiene hasta que registres otro cambio. Déjalo vacío si dejas de tomar preventiva.</div></div>
   <button class="btn dg" id="pdel" style="display:none;width:100%">Eliminar este cambio</button>
 </div></div>
 <input type="file" id="file" accept="application/json" style="display:none">
@@ -206,7 +206,12 @@ function renderPrev(){
   var rows=$("prevcard").querySelectorAll(".prow");
   for(var k=0;k<rows.length;k++){(function(el){el.onclick=function(){openPrev(+el.getAttribute("data-i"));};})(rows[k]);}
 }
-function openPrev(i){pedit=i;var c=i!=null?prev[i]:prevAt(todayStr());$("pd").value=i!=null?c.d:todayStr();$("pm2").value=c?c.meds.join("\n"):"";$("pdel").style.display=i!=null?"block":"none";$("pov").classList.add("on");$("pov").firstElementChild.scrollTop=0;}
+function medName(l){return l.replace(/\s+\d.*$/,"").trim();}
+function medKey(l){return medName(l).toLowerCase();}
+function prevLines(){return $("pm2").value.split("\n").map(function(x){return x.trim();}).filter(Boolean);}
+function pastMeds(){var o={};prev.forEach(function(c){c.meds.forEach(function(l){o[medKey(l)]=l;});});return o;}
+function prevChips(){var o=pastMeds(),on=prevLines().map(medKey);$("pchips").innerHTML=Object.keys(o).sort().map(function(k){var sel=on.indexOf(k)>=0;return "<button type='button' class='chip"+(sel?" on":"")+"' aria-pressed='"+sel+"' style='font-family:inherit' data-k='"+esc(k).replace(/'/g,"&#39;")+"'>"+esc(medName(o[k]))+"</button>";}).join("");}
+function openPrev(i){pedit=i;var c=i!=null?prev[i]:prevAt(todayStr());$("pd").value=i!=null?c.d:todayStr();$("pm2").value=c?c.meds.join("\n"):"";$("pdel").style.display=i!=null?"block":"none";prevChips();$("pov").classList.add("on");$("pov").firstElementChild.scrollTop=0;}
 function closePrev(){$("pov").classList.remove("on");}
 function render(){
   renderPrev();
@@ -253,6 +258,8 @@ $("pm").onclick=function(){if(view.mo===1){view.mo=12;view.y--;}else view.mo--;r
 $("nm").onclick=function(){if(view.mo===12){view.mo=1;view.y++;}else view.mo++;render();};
 $("rf").onchange=render;$("rt").onchange=render;
 $("pcancel").onclick=closePrev;
+$("pm2").oninput=prevChips;
+$("pchips").onclick=function(e){var k=e.target.getAttribute("data-k");if(k==null)return;var l=prevLines(),n=l.filter(function(x){return medKey(x)!==k;});if(n.length===l.length)n.push(pastMeds()[k]);$("pm2").value=n.join("\n");prevChips();};
 $("psave").onclick=function(){
   var d=$("pd").value;if(!d){alert("Elige la fecha.");return;}
   var meds=$("pm2").value.split("\n").map(function(x){return x.trim();}).filter(Boolean);
