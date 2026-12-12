@@ -19,18 +19,10 @@ function loadList(key, fallback){
   return fallback.slice();
 }
 
-/**
- * @typedef {{n:string, c:number, h?:string}} Dose
- * @typedef {{d:string, t?:string|null, sev:"leve"|"moderada"|"migrana",
- *   sym:string[], ctx:string[], meds:Dose[],
- *   resp?:"remite"|"cede"|"persiste"|null, nt:string}} Entry
- */
-
-/** @type {Entry[]} */
-var entries = [];
+entries = [];
 try { var rawEntries = localStorage.getItem(ENTRIES_KEY); if(rawEntries) entries = JSON.parse(rawEntries); } catch(e){}
 
-var preventive = [];
+preventive = [];
 try { var rawPrev = localStorage.getItem(PREVENTIVE_KEY); if(rawPrev) preventive = JSON.parse(rawPrev); } catch(e){}
 
 /* Editable tag vocabularies, each persisted separately and exported by name. */
@@ -49,7 +41,9 @@ var now = new Date();
    month dominates the visible window, so sliding can change it. */
 var anchorMonth = ymStr(now.getFullYear(), now.getMonth() + 1);
 var view = {y:now.getFullYear(), mo:now.getMonth()+1};
-var draft = {index:null, sev:null, sym:[], ctx:[], meds:[], resp:null};
+var draft = { index: null, sev: null, sym: [], ctx: [], meds: [], resp: null };
+var tab = "diario";
+var ALL_TIME = {from:"0000-01-01", to:"9999-12-31"};
 
 /* ---------- helpers ---------- */
 function $(id){ return document.getElementById(id); }
@@ -274,32 +268,90 @@ function entryCard(entry){
          "</div>";
 }
 
+/* Stacked per-month bars. Triptans scale against the monthly limit, pain days
+   against the length of the month, and NSAIDs against the busiest month shown —
+   NSAIDs have no threshold, so that bar is a relative comparison, not progress
+   toward a limit. */
 function renderSafetyCard(){
   var byMonth = medByMonth();
-  var months = Object.keys(byMonth).sort().slice(-MONTHS_SHOWN);
-  var rows = "";
+  var months = Object.keys(byMonth).sort().slice(-MONTHS_SHOWN).reverse();
+  var peakNsaid = nsaidPeak(byMonth, months);
+
+  var html = "<h2>Medicación · triptán máx. " + TRIPTAN_MONTH_LIMIT + "/mes</h2>";
+
   months.forEach(function(key){
-    var count = byMonth[key].tri;
-    var pct = Math.min(100, Math.round(count/TRIPTAN_MONTH_LIMIT*100));
-    var color = count>TRIPTAN_MONTH_LIMIT ? "var(--danger)" : (count>=5 ? "var(--warn)" : "var(--accent)");
-    rows += "<div class='srow'><span class='m'>" + MONTH_SHORT[+key.slice(5)-1] + " " + key.slice(2,4) + "</span>" +
-            "<div class='bar' style='flex:1;margin-top:0'><span style='width:" + pct + "%;background:" + color + "'></span></div>" +
-            "<span class='c' style='color:" + color + "'>" + count + "/" + TRIPTAN_MONTH_LIMIT + "</span></div>" +
-            "<div class='ssub'>" + Object.keys(byMonth[key].days).length + " días con dolor · " + byMonth[key].ns + " tomas de AINE</div>";
+    var month = byMonth[key];
+    var year = +key.slice(0, 4), monthNo = +key.slice(5);
+    var painDays = Object.keys(month.days).length;
+    var monthDays = daysInMonth(year, monthNo);
+    var triPct = Math.min(100, Math.round(month.tri / TRIPTAN_MONTH_LIMIT * 100));
+    var triColor = month.tri > TRIPTAN_MONTH_LIMIT ? "var(--danger)" : (month.tri >= 5 ? "var(--warn)" : "var(--accent)");
+
+    html += "<div class='mrow'><h3 data-m='" + key + "'>" + monthLabel(year, monthNo) + "</h3>" +
+      medLine("Triptanes", triPct, triColor, month.tri + "/" + TRIPTAN_MONTH_LIMIT, triColor) +
+      medLine("AINE", Math.round(month.ns / peakNsaid * 100), "var(--ns-fg)", String(month.ns), "var(--ns-fg)") +
+      medLine("Días dolor", Math.round(painDays / monthDays * 100), "var(--mig)", painDays + "/" + monthDays, "var(--mig)") +
+      "</div>";
   });
+
   var flagged = triptanOverLimit();
-  var warning = flagged.length
-    ? "<div class='note d'>⚠ Más de " + TRIPTAN_DAY_LIMIT + " triptanes en 24 h: " + flagged.map(fmtDate).join(", ") + ".</div>"
-    : "";
-  var allTime = escalation({from:"0000-01-01", to:"9999-12-31"});
-  var escalationNote = allTime.triptanDays
-    ? "<div class='note o'>En " + allTime.escalated + " de " + allTime.triptanDays + " días con triptán tomaste antes un AINE.</div>"
-    : "";
-  $("safety").innerHTML = "<h2>Medicación · triptán máx. " + TRIPTAN_MONTH_LIMIT + "/mes y " + TRIPTAN_DAY_LIMIT + "/24 h</h2>" + rows + warning + escalationNote;
+  if(flagged.length){
+    html += "<div class='note d'>⚠ Más de " + TRIPTAN_DAY_LIMIT + " triptanes en 24 h: " + flagged.map(fmtDate).join(", ") + ".</div>";
+  }
+  var allTime = escalation(ALL_TIME);
+  if(allTime.triptanDays){
+    html += "<div class='note o'>En " + allTime.escalated + " de " + allTime.triptanDays + " días con triptán tomaste antes un AINE.</div>";
+  }
+
+  $("safety").innerHTML = html;
+
+  /* Tapping a month jumps the diary to it. */
+  var headings = $("safety").querySelectorAll("h3[data-m]");
+  for(var i=0; i<headings.length; i++){
+    (function(el){
+      el.onclick = function(){
+        var key = el.getAttribute("data-m");
+        view.y = +key.slice(0, 4);
+        view.mo = +key.slice(5);
+        anchorMonth = key;
+        offsetWeeks = 0;
+        setTab("diario");
+      };
+    })(headings[i]);
+  }
+}
+
+/** @param {string} label @param {number} pct @param {string} barColor @param {string} value @param {string} valueColor */
+function medLine(label, pct, barColor, value, valueColor){
+  return "<div class='mline'><span class='k'>" + label + "</span>" +
+         "<span class='t'><span style='width:" + pct + "%;background:" + barColor + "'></span></span>" +
+         "<span class='v' style='color:" + valueColor + "'>" + value + "</span></div>";
 }
 
 /* ---------- main render ---------- */
+function setTab(name){
+  tab = name;
+  var buttons = $("seg").querySelectorAll("button");
+  for(var i=0; i<buttons.length; i++){
+    buttons[i].className = buttons[i].getAttribute("data-t") === name ? "on" : "";
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
 function render(){
+  $("diarioview").style.display = tab === "diario" ? "block" : "none";
+  $("medview").style.display = tab === "medicacion" ? "block" : "none";
+  $("mnav").style.display = tab === "diario" ? "flex" : "none";
+
+  if(tab === "medicacion"){
+    $("sub").textContent = "todo el historial";
+    renderSafetyCard();
+    renderStreaks();
+    renderPreventiveCard();
+    return;
+  }
+
   /* The calendar runs first: it resolves `view` from the visible window, and
      every card below reads `view` through currentRange(). */
   renderCalendar();
@@ -309,21 +361,11 @@ function render(){
   $("sub").textContent = range.label;
   $("mlbl").textContent = monthLabel(view.y, view.mo);
 
-  renderSafetyCard();
-  renderPreventiveCard();
-
   $("stats").innerHTML =
     statCard(current.pain, "días con dolor") +
     statCard(current.med, "días con medic.", current.med >= 10 ? "var(--danger)" : "") +
     statCard(current.tri, "triptanes") +
     statCard(current.ns, "AINE");
-
-  var runs = streaks(range);
-  $("streaks").innerHTML = "<h2>Rachas</h2>" +
-    "<div class='cmp'><span>Sin dolor (ahora)</span><b>" + runs.currentFree + "</b></div>" +
-    "<div class='cmp'><span>Mayor racha sin dolor</span><b>" + runs.longestFree + "</b></div>" +
-    "<div class='cmp'><span>Mayor racha con dolor</span><b>" + runs.longestPain + "</b></div>" +
-    "<div class='cmp'><span>Último día con dolor</span><b>" + (runs.last ? fmtDate(runs.last) : "—") + "</b></div>";
 
   var frequency = {};
   current.rows.forEach(function(e){ (e.ctx||[]).forEach(function(c){ frequency[c] = (frequency[c]||0) + 1; }); });
@@ -332,8 +374,8 @@ function render(){
   var max = ranked.length ? ranked[0][1] : 1;
   var triggerRows = "";
   ranked.forEach(function(pair){
-    triggerRows += "<div class='trg'><span class='l'>" + escapeHtml(pair[0]) + "</span>" +
-                   "<div class='b'><span style='width:" + Math.round(pair[1]/max*100) + "%'></span></div>" +
+    triggerRows += "<div class='trg'><span class='l'>" + escapeHtml(String(pair[0])) + "</span>" +
+                   "<div class='b'><span style='width:" + Math.round(Number(pair[1])/max*100) + "%'></span></div>" +
                    "<b style='width:18px;text-align:right'>" + pair[1] + "</b></div>";
   });
   $("triggers").innerHTML = "<h2>Desencadenantes</h2>" + (ranked.length ? triggerRows : "<div class='empty'>Sin datos.</div>");
@@ -369,15 +411,21 @@ function render(){
   if(importButton) importButton.onclick = function(){ $("file").click(); };
 }
 
+/* Streaks are all-time: the longest run can span months, so scoping them to the
+   selected month would understate them. */
+function renderStreaks(){
+  var runs = streaks(ALL_TIME);
+  $("streaks").innerHTML = "<h2>Rachas</h2>" +
+    "<div class='cmp'><span>Sin dolor (ahora)</span><b>" + runs.currentFree + "</b></div>" +
+    "<div class='cmp'><span>Mayor racha sin dolor</span><b>" + runs.longestFree + "</b></div>" +
+    "<div class='cmp'><span>Mayor racha con dolor</span><b>" + runs.longestPain + "</b></div>" +
+    "<div class='cmp'><span>Último día con dolor</span><b>" + (runs.last ? fmtDate(runs.last) : "—") + "</b></div>";
+}
+
 /* ---------- editable tag chips ----------
    Each chip cycles: first tap selects, second reveals rename/remove, third
    deselects. `chipAction` holds which chip is currently expanded. */
 
-function replaceTag(list, from, to){
-  var out = [];
-  list.forEach(function(c){ var v = c === from ? to : c; if(out.indexOf(v) < 0) out.push(v); });
-  return out;
-}
 
 function setTagSelected(group, value, selected){
   var i = draft[group].indexOf(value);
@@ -543,6 +591,11 @@ function editDay(day){
 function closeForm(){ $("ov").classList.remove("on"); }
 
 /* ---------- events ---------- */
+$("seg").onclick = function(e){
+  var name = e.target.getAttribute("data-t");
+  if(name) setTab(name);
+};
+
 $("mapcard").onclick = function(e){
   var cell = e.target.closest(".mc[data-d]");
   if(cell) openDayView(cell.getAttribute("data-d"));
@@ -728,7 +781,7 @@ $("mCsv").onclick = function(){
 };
 
 $("mResumen").onclick = function(){
-  var range = currentRange();
+  var range = entriesSpan(entries) || monthRange(view.y, view.mo);
   var current = metrics(range);
   var runs = streaks(range);
   var esc = escalation(range);
@@ -770,35 +823,36 @@ $("file").onchange = function(e){
   if(!file) return;
   var reader = new FileReader();
   reader.onload = function(){
-    try {
-      var parsed = JSON.parse(reader.result);
-      var incoming = parsed instanceof Array ? parsed : parsed.entradas;
-      var incomingPreventive = parsed instanceof Array ? [] : (parsed.preventiva || []);
-      if(!(incoming instanceof Array) || !(incomingPreventive instanceof Array)){ alert("Formato no válido."); return; }
-      var merge = (entries.length || preventive.length) && !confirm("Ya hay " + entries.length + " entradas.\nAceptar = reemplazar.\nCancelar = añadir.");
-      entries = merge ? entries.concat(incoming) : incoming;
-      if(incomingPreventive.length){
-        var incomingDates = incomingPreventive.map(function(c){ return c.d; });
-        preventive = merge
-          ? preventive.filter(function(c){ return incomingDates.indexOf(c.d) < 0; }).concat(incomingPreventive)
-          : incomingPreventive;
-        savePreventive();
-      }
-      Object.keys(TAGS).forEach(function(group){
-        var list = parsed[TAGS[group].exportKey];
-        if(list instanceof Array){
-          TAGS[group].list = merge
-            ? TAGS[group].list.concat(list.filter(function(c){ return TAGS[group].list.indexOf(c) < 0; }))
-            : list;
-          saveTags(group);
-        }
-      });
-      saveEntries();
-      render();
-      alert("Hecho. Total: " + entries.length + ".");
-    } catch(err){
-      alert("Archivo no válido.");
-    }
+    var parsed;
+    try { parsed = JSON.parse(String(reader.result)); }
+    catch(err){ alert("Archivo no válido."); return; }
+
+    var incoming = parseImport(parsed);
+    if(!incoming){ alert("Formato no válido."); return; }
+
+    var hasData = entries.length || preventive.length;
+    var replace = !hasData || confirm("Ya hay " + entries.length + " entradas.\nAceptar = reemplazar.\nCancelar = añadir.");
+
+    var merged = mergeImport(
+      {entries: entries, preventive: preventive, tags: {sym: TAGS.sym.list, ctx: TAGS.ctx.list}},
+      {entries: incoming.entries, preventive: incoming.preventive, tags: {
+        sym: incoming.tags.sym || TAGS.sym.list,
+        ctx: incoming.tags.ctx || TAGS.ctx.list
+      }},
+      replace
+    );
+
+    entries = merged.entries;
+    preventive = merged.preventive;
+    TAGS.sym.list = merged.tags.sym;
+    TAGS.ctx.list = merged.tags.ctx;
+
+    saveEntries();
+    savePreventive();
+    saveTags("sym");
+    saveTags("ctx");
+    render();
+    alert("Hecho. Total: " + entries.length + ".");
   };
   reader.readAsText(file);
   e.target.value = "";

@@ -230,6 +230,94 @@ eq("focus flips to october at offset 3", focusMonth(gridStart(2026,11,3), 6), "2
 eq("december 2026 needs 5 weeks", weeksInMonth(2026, 12), 5);
 eq("focus stays on december at offset 0", focusMonth(gridStart(2026,12,0), 5), "2026-12");
 
+/* ---------- tag replacement ---------- */
+
+group("replaceTag");
+eq("renames a tag", replaceTag(["a","b","c"], "b", "z"), ["a","z","c"]);
+eq("merges into an existing tag", replaceTag(["a","b","c"], "c", "a"), ["a","b"]);
+eq("leaves untouched when absent", replaceTag(["a","b"], "x", "z"), ["a","b"]);
+eq("handles empty list", replaceTag([], "a", "b"), []);
+eq("collapses duplicates once", replaceTag(["a","b","a"], "b", "a"), ["a"]);
+
+/* ---------- derived figures ---------- */
+
+var PEAK_FIX = {"2026-09":{tri:3, ns:8, days:{}}, "2026-10":{tri:4, ns:9, days:{}}, "2026-11":{tri:5, ns:6, days:{}}};
+
+group("nsaidPeak");
+eq("finds the highest", nsaidPeak(PEAK_FIX, ["2026-09","2026-10","2026-11"]), 9);
+eq("respects the subset given", nsaidPeak(PEAK_FIX, ["2026-09","2026-11"]), 8);
+eq("never returns zero", nsaidPeak({"2026-12":{tri:0, ns:0, days:{}}}, ["2026-12"]), 1);
+eq("ignores unknown keys", nsaidPeak(PEAK_FIX, ["2026-09","1999-01"]), 8);
+eq("empty key list", nsaidPeak(PEAK_FIX, []), 1);
+
+group("entriesSpan");
+eq("spans first to last", entriesSpan(FIX).from + ".." + entriesSpan(FIX).to, "2026-11-07..2026-11-21");
+eq("labels itself", entriesSpan(FIX).label, "todo el historial");
+eq("null when empty", entriesSpan([]), null);
+eq("single entry spans itself", entriesSpan([{d:"2026-05-04", sev:"leve", meds:[]}]).from, "2026-05-04");
+eq("unsorted input still spans correctly", entriesSpan([
+  {d:"2026-11-20", sev:"leve", meds:[]},
+  {d:"2026-08-01", sev:"leve", meds:[]},
+  {d:"2026-09-15", sev:"leve", meds:[]}
+]).from + ".." + entriesSpan([
+  {d:"2026-11-20", sev:"leve", meds:[]},
+  {d:"2026-08-01", sev:"leve", meds:[]},
+  {d:"2026-09-15", sev:"leve", meds:[]}
+]).to, "2026-08-01..2026-11-20");
+
+/* ---------- import ---------- */
+
+group("parseImport");
+eq("accepts the object shape", parseImport({entradas:[{d:"2026-11-01"}], preventiva:[], sintomas:["a"], contexto:["b"]}).entries.length, 1);
+eq("reads tag lists", parseImport({entradas:[], preventiva:[], sintomas:["a"], contexto:["b"]}).tags.sym, ["a"]);
+eq("accepts a bare array", parseImport([{d:"2026-11-01"}]).entries.length, 1);
+eq("bare array has no preventive", parseImport([{d:"2026-11-01"}]).preventive, []);
+eq("bare array has no tags", parseImport([{d:"2026-11-01"}]).tags.sym, null);
+eq("missing tag lists are null", parseImport({entradas:[], preventiva:[]}).tags.ctx, null);
+eq("rejects a non-array entradas", parseImport({entradas:"nope", preventiva:[]}), null);
+eq("rejects a non-array preventiva", parseImport({entradas:[], preventiva:"nope"}), null);
+eq("rejects an object with neither", parseImport({algo:1}), null);
+
+var CURRENT = {
+  entries: [{d:"2026-11-01", sev:"leve", meds:[]}],
+  preventive: [{d:"2026-09-01", meds:["Topiramato 25mg"]}, {d:"2026-10-15", meds:["Topiramato 50mg"]}],
+  tags: {sym:["mareo","aura"], ctx:["nublado"]}
+};
+var INCOMING = {
+  entries: [{d:"2026-12-01", sev:"migrana", meds:[]}],
+  preventive: [{d:"2026-10-15", meds:["Propranolol 40mg"]}, {d:"2026-11-20", meds:[]}],
+  tags: {sym:["mareo","náusea"], ctx:["lluvia"]}
+};
+
+group("mergeImport · replace");
+var replaced = mergeImport(CURRENT, INCOMING, true);
+eq("entries are replaced", replaced.entries.length, 1);
+eq("replaced entry is the incoming one", replaced.entries[0].d, "2026-12-01");
+eq("preventive is replaced", replaced.preventive.length, 2);
+eq("tags are replaced", replaced.tags.sym, ["mareo","náusea"]);
+eq("original is untouched", CURRENT.entries.length, 1);
+
+group("mergeImport · append");
+var appended = mergeImport(CURRENT, INCOMING, false);
+eq("entries are concatenated", appended.entries.length, 2);
+eq("existing entry survives", appended.entries[0].d, "2026-11-01");
+eq("incoming entry is added", appended.entries[1].d, "2026-12-01");
+eq("tags union without duplicates", appended.tags.sym, ["mareo","aura","náusea"]);
+eq("context tags union", appended.tags.ctx, ["nublado","lluvia"]);
+/* 2026-10-15 exists on both sides; the incoming one must win. */
+eq("preventive keeps all distinct dates", appended.preventive.length, 3);
+eq("preventive stays sorted", appended.preventive.map(function(c){ return c.d; }), ["2026-09-01","2026-10-15","2026-11-20"]);
+eq("colliding date takes the incoming regimen", appended.preventive[1].meds, ["Propranolol 40mg"]);
+
+group("mergeImport · edge cases");
+var intoEmpty = mergeImport({entries:[], preventive:[], tags:{sym:[], ctx:[]}}, INCOMING, false);
+eq("append into empty behaves like replace", intoEmpty.entries.length, 1);
+eq("tags from empty are the incoming ones", intoEmpty.tags.sym, ["mareo","náusea"]);
+var emptyIncoming = mergeImport(CURRENT, {entries:[], preventive:[], tags:{sym:[], ctx:[]}}, false);
+eq("appending nothing keeps entries", emptyIncoming.entries.length, 1);
+eq("appending nothing keeps preventive", emptyIncoming.preventive.length, 2);
+eq("appending nothing keeps tags", emptyIncoming.tags.sym, ["mareo","aura"]);
+
 /* ---------- report ---------- */
 
 document.getElementById("out").innerHTML = html;

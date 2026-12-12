@@ -1,4 +1,18 @@
 // @ts-check
+
+/**
+ * @typedef {{n:string, c:number, h?:string}} Dose
+ * @typedef {{d:string, t?:string|null, sev:"leve"|"moderada"|"migrana",
+ *   sym:string[], ctx:string[], meds:Dose[],
+ *   resp?:"remite"|"cede"|"persiste"|null, nt:string}} Entry
+ * @typedef {{d:string, meds:string[]}} PreventiveChange
+ * @typedef {{from:string, to:string, label?:string}} DateRange
+ */
+
+/* Declared in app.js; calc.js falls back to these when no dataset is passed. */
+/** @type {Entry[]} */ var entries;
+/** @type {PreventiveChange[]} */ var preventive;
+
 /* Pure calculations for the migraine diary.
    Every function takes an optional dataset; when omitted it falls back to the
    `entries` / `preventive` globals declared in index.html. Keeping them
@@ -262,4 +276,97 @@ function weeksInMonth(y, mo){
 function gridStart(y, mo, offsetWeeks){
   var first = ymStr(y, mo) + "-01";
   return addDays(addDays(first, -weekday(first)), -7 * (offsetWeeks || 0));
+}
+
+/* ---------- tag vocabularies ---------- */
+
+/* Rename or merge a tag across a list, collapsing duplicates. Used for both the
+   vocabulary and the values stored on entries. */
+function replaceTag(list, from, to){
+  var out = [];
+  list.forEach(function(value){
+    var next = value === from ? to : value;
+    if(out.indexOf(next) < 0) out.push(next);
+  });
+  return out;
+}
+
+/* ---------- derived figures ---------- */
+
+/* Highest NSAID count among the given months, used as the bar's full-width
+   reference. Never returns 0, so the scaling can always divide. */
+function nsaidPeak(byMonth, keys){
+  var peak = 1;
+  keys.forEach(function(key){ if(byMonth[key] && byMonth[key].ns > peak) peak = byMonth[key].ns; });
+  return peak;
+}
+
+/* First and last recorded day, for an all-history range. Returns null when
+   there is nothing recorded. */
+function entriesSpan(src){
+  var rows = src || entries;
+  if(!rows.length) return null;
+  var dates = rows.map(function(e){ return e.d; }).sort();
+  return {from: dates[0], to: dates[dates.length-1], label: "todo el historial"};
+}
+
+/* ---------- import ---------- */
+
+/**
+ * Merge or replace imported data.
+ *
+ * `replace` true wipes what is there; false appends entries and lets incoming
+ * preventive changes win on any date that collides, since two regimens cannot
+ * both start on the same day.
+ *
+ * @param {{entries:Entry[], preventive:PreventiveChange[], tags:Record<string,string[]>}} current
+ * @param {{entries:Entry[], preventive:PreventiveChange[], tags:Record<string,string[]>}} incoming
+ * @param {boolean} replace
+ */
+function mergeImport(current, incoming, replace){
+  var mergedTags = {};
+  Object.keys(current.tags).forEach(function(group){
+    var incomingList = incoming.tags[group];
+    if(!incomingList){ mergedTags[group] = current.tags[group].slice(); return; }
+    if(replace){ mergedTags[group] = incomingList.slice(); return; }
+    mergedTags[group] = current.tags[group].concat(
+      incomingList.filter(function(tag){ return current.tags[group].indexOf(tag) < 0; })
+    );
+  });
+
+  var mergedPreventive;
+  if(replace){
+    mergedPreventive = incoming.preventive.slice();
+  } else if(incoming.preventive.length){
+    var incomingDates = incoming.preventive.map(function(c){ return c.d; });
+    mergedPreventive = current.preventive
+      .filter(function(c){ return incomingDates.indexOf(c.d) < 0; })
+      .concat(incoming.preventive);
+  } else {
+    mergedPreventive = current.preventive.slice();
+  }
+  mergedPreventive.sort(function(a, b){ return a.d.localeCompare(b.d); });
+
+  return {
+    entries: replace ? incoming.entries.slice() : current.entries.concat(incoming.entries),
+    preventive: mergedPreventive,
+    tags: mergedTags
+  };
+}
+
+/* Normalises a parsed import file. Accepts both the current object shape and the
+   original bare array of entries. Returns null when the shape is unusable. */
+function parseImport(parsed){
+  var isArray = parsed instanceof Array;
+  var incomingEntries = isArray ? parsed : parsed.entradas;
+  var incomingPreventive = isArray ? [] : (parsed.preventiva || []);
+  if(!(incomingEntries instanceof Array) || !(incomingPreventive instanceof Array)) return null;
+  return {
+    entries: incomingEntries,
+    preventive: incomingPreventive,
+    tags: {
+      sym: (!isArray && parsed.sintomas instanceof Array) ? parsed.sintomas : null,
+      ctx: (!isArray && parsed.contexto instanceof Array) ? parsed.contexto : null
+    }
+  };
 }
